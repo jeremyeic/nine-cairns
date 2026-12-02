@@ -1,0 +1,24 @@
+{
+  "name": "Nine Cairns",
+  "short_name": "Cairns",
+  "description": "A two-player card duel of clans and formations. One phone, two phones online, or by sound.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1716",
+  "theme_color": "#1b2624",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

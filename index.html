@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<!-- Nine Cairns: single source file. Sections are marked /*@@NAME-BEGIN@@*/ ... /*@@NAME-END@@*/. build.py writes the site next to it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nine Cairns</title>
+<meta name="description" content="Nine Cairns: a two-player card duel of clans and formations. Play on one phone, two phones online, or by sound.">
+<meta name="theme-color" content="#1b2624">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cairns">
+<meta name="build" content="20261201-2345-3c993a9d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a fireside highland duel: plain-spoken, a little rugged, warm.
+IDEA: a slate table under a peat-smoke sky; nine stone cairns in a line; warriors are worn parchment cards banded in clan colours.
+PICTURE: the line of cairns with both war-bands stacked toward it, each cairn sliding to the side that claims it.
+COLOUR and TYPE: slate and moss ground, granite stones, parchment cards; six clan colours each with its own sigil; gold for player 1, frost blue for player 2. Uncial for the title, Alegreya SC heads, Alegreya Sans body.
+LAYOUT: one phone-first column (max 600px): rival band, coach, the field of nine, your band, your hand and the decks, turn bar.
+*/
+:root{color-scheme:dark;
+--bg:#2a3a37;--bg2:#1b2624;--deep:#0f1716;--stone:#8d948f;--stone2:#5d655f;
+--gold:#e2b33c;--gold2:#f6d77e;--frost:#8fd0e3;--frost2:#c9eef7;--ink:#f3eedf;--dim:rgba(243,238,223,.7);--line:rgba(226,179,60,.3);
+--paper:#f4ead2;--pink:#2a231a;--pdim:#6c5e49;
+--r:#c8402e;--o:#e07b25;--y:#d8b223;--g:#3f8f4a;--b:#2f6db0;--p:#7d4c9e;--t:#33302b;
+--A:var(--gold);--B:var(--frost);--rad:12px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--deep)}
+body{color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;
+ background:radial-gradient(130% 55% at 50% 0%,#3b4f4a,var(--bg2) 55%,var(--deep));min-height:100vh;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html,body,*{touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.wrap{max-width:600px;margin:0 auto;padding:0 8px 100px;position:relative}
+.knot{height:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10'%3E%3Cpath d='M0 5c4-6 10-6 14 0s10 6 14 0M0 5c4 6 10 6 14 0s10-6 14 0' fill='none' stroke='%23e2b33c' stroke-width='1.4'/%3E%3C/svg%3E") repeat-x center/28px 10px;opacity:.6}
+h1,h2,h3,.sc{font-family:"Alegreya SC",serif;letter-spacing:.02em}
+.ic{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
+/* top bar */
+.top{display:flex;align-items:center;gap:8px;padding:10px 0 6px;position:sticky;top:0;z-index:30;background:linear-gradient(var(--bg2) 75%,transparent)}
+.top h1{font:400 19px "Uncial Antiqua",serif;margin:0;flex:1;min-width:0;line-height:1.1;color:var(--gold2)}.top h1 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 13px "Alegreya Sans";color:var(--dim);letter-spacing:0}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line);flex:none}
+.iconbtn svg{width:22px;height:22px}
+.sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);padding:4px 10px;border-radius:20px;background:rgba(0,0,0,.22);white-space:nowrap;min-height:34px}
+.syncw{display:flex;align-items:center;gap:6px}
+.iconbtn.qrs{width:34px;height:34px}.iconbtn.qrs svg{width:18px;height:18px}.iconbtn.qrs.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dot{width:9px;height:9px;border-radius:50%;background:#8a8f99}.dot.on{background:#5fe08a;box-shadow:0 0 8px #5fe08a}.dot.warn{background:#e0703f}
+.turnflash{position:fixed;inset:0;z-index:90;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(246,215,126,.55),rgba(226,179,60,.3) 55%,rgba(226,179,60,.12));box-shadow:inset 0 0 0 6px var(--gold2);opacity:0;animation:tflash 1.3s ease-out}
+.turnflash.calm{animation:tflashc 1.3s ease-out}
+@keyframes tflash{0%{opacity:0}12%{opacity:1}35%{opacity:.15}52%{opacity:.9}100%{opacity:0}}
+@keyframes tflashc{0%{opacity:0}25%{opacity:.6}100%{opacity:0}}
+/* player bands */
+.band{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--rad);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px var(--line);margin:6px 0}
+.band.active{box-shadow:inset 0 0 0 2px var(--pc),0 0 16px color-mix(in srgb,var(--pc) 35%,transparent)}
+.pname{font:800 16px "Alegreya SC",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--pc);flex:1}
+.turnpip{font-size:12px;font-weight:800;background:var(--pc);color:#1a1408;border-radius:10px;padding:1px 8px;animation:pip 1.6s ease-in-out infinite;flex:none}
+@keyframes pip{50%{box-shadow:0 0 12px var(--pc)}}
+.stat{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:15px;padding:3px 8px;border-radius:12px;background:rgba(0,0,0,.25);flex:none;min-height:32px}
+.stat .ic{width:18px;height:18px}
+.backs{display:flex;align-items:center;flex:none;min-height:32px}
+.backs i{display:block;width:14px;height:22px;border-radius:3px;margin-left:-5px;box-shadow:0 0 0 1px rgba(0,0,0,.5);background:repeating-linear-gradient(45deg,#6b5a3c 0 3px,#7d6a48 3px 6px)}
+.backs i.t{background:repeating-linear-gradient(45deg,#3b2a4d 0 3px,#4d3863 3px 6px)}
+.backs i:first-child{margin-left:0}
+/* coach */
+.coach{display:flex;gap:10px;align-items:flex-start;margin:8px 0;padding:10px 12px;border-radius:var(--rad);background:var(--paper);color:var(--pink);box-shadow:0 6px 18px rgba(0,0,0,.25);position:relative;animation:pop .35s ease-out}
+.coach .owl{width:42px;height:42px;flex:none}
+.coach h3{margin:0;font-size:15px;padding-right:34px}.coach p{margin:3px 0 0;font-size:15px;line-height:1.35}
+.coach .warn{color:#a3301b;font-weight:700}
+.coach .x{position:absolute;right:4px;top:2px;min-width:40px;height:36px;color:var(--pdim);font-size:13px}
+.sug{margin-top:7px;display:block;text-align:left;width:100%;padding:8px 10px;border-radius:9px;background:#fff8e6;box-shadow:inset 0 0 0 1.5px var(--gold);font-size:14px;color:var(--pink);min-height:44px}
+.sug b{color:#6e4400}
+@keyframes pop{from{transform:translateY(6px);opacity:0}}
+/* field */
+.fieldwrap{margin:6px -4px 4px;padding:6px 4px;border-radius:16px;background:radial-gradient(120% 70% at 50% 50%,rgba(84,110,90,.35),rgba(0,0,0,.18));box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.field{--zh:96px;--ch:50px;--off:23px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:var(--zh) 58px var(--zh);gap:0 3px}
+.field.bog{--zh:120px}
+.zone{position:relative;border-radius:8px;transition:background .2s,box-shadow .2s;height:100%}
+.zone.can{background:rgba(246,215,126,.14);box-shadow:inset 0 0 0 2px rgba(246,215,126,.75);animation:zglow 1.4s ease-in-out infinite;cursor:pointer}
+@keyframes zglow{50%{box-shadow:inset 0 0 0 2px rgba(246,215,126,.35)}}
+.zone.dead{opacity:.55}
+.zone .mc{position:absolute;left:0;right:0;height:var(--ch)}
+.cairn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:transform .9s cubic-bezier(.3,1.4,.5,1);height:100%;z-index:3}
+.cairn svg.st{width:34px;height:30px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.cairn .no{font:800 12px "Alegreya SC",serif;color:var(--ink);line-height:1;margin-top:1px;text-shadow:0 1px 2px #000}
+.cairn .env{position:absolute;top:-2px;right:-2px;display:flex;gap:1px}
+.cairn .env svg{width:16px;height:16px;border-radius:50%;background:#2c2638;padding:1px;box-shadow:0 0 0 1.5px #cdb8f0}
+.cairn.cl-A{transform:translateY(calc(var(--zh) * var(--dirA) * .42))}.cairn.cl-B{transform:translateY(calc(var(--zh) * var(--dirB) * .42))}
+.cairn .flagb{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);font:800 10px "Alegreya Sans";color:#1a1408;background:var(--pc);border-radius:6px;padding:0 4px;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.cairn.can svg.st{filter:drop-shadow(0 0 6px var(--gold2))}
+.cairn.claimable .no::after{content:"";display:inline-block;width:6px;height:6px;margin-left:2px;border-radius:50%;background:var(--gold2);box-shadow:0 0 6px var(--gold2);vertical-align:2px}
+.fieldlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);padding:0 4px}
+/* cards */
+.card{position:relative;border-radius:6px;overflow:hidden;background:linear-gradient(180deg,#fbf3df,#e7d6b0);color:var(--pink);box-shadow:0 1px 0 rgba(0,0,0,.3),0 2px 6px rgba(0,0,0,.35);cursor:pointer;width:100%;height:100%;display:block;text-align:left;padding:0}
+.card .cb{height:22px;background:var(--cc);display:flex;align-items:center;justify-content:space-between;padding:0 3px 0 4px;color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.card .cb b{font:800 16px/1 "Alegreya Sans";text-shadow:0 1px 1px rgba(0,0,0,.45)}
+.card .cb svg{width:12px;height:12px}
+.card .cs{position:absolute;left:0;right:0;top:22px;bottom:0;display:grid;place-items:center}
+.card .cs svg{width:60%;height:70%;max-width:40px;opacity:.9}
+.card.tac{background:linear-gradient(170deg,#3b3348,#221d2b);color:var(--gold2);box-shadow:0 0 0 1px #8f7ab3,0 2px 6px rgba(0,0,0,.4)}
+.card.tac .cb{background:linear-gradient(90deg,#5b4a78,#3d3152);justify-content:center}
+.card.tac .cb svg{width:16px;height:16px}
+.card.tac .cs{align-content:center;gap:2px}
+.card.tac .cs svg{height:auto;width:52%;max-height:60%}
+.card.tac .tn{display:none;font:800 10px/1 "Alegreya Sans";text-align:center;padding:0 2px;color:var(--gold2)}
+.card.sel{box-shadow:0 0 0 3px var(--gold2),0 0 18px rgba(246,215,126,.8);transform:translateY(-12px)}
+.card.pick{box-shadow:0 0 0 3px #ff9f6b,0 0 14px rgba(255,159,107,.8);animation:pickp 1.1s ease-in-out infinite}
+@keyframes pickp{50%{box-shadow:0 0 0 3px rgba(255,159,107,.4)}}
+.card.gsel{box-shadow:0 0 0 3px #7cf0a0,0 0 14px rgba(124,240,160,.8)}
+.card.dim{filter:saturate(.5) brightness(.75)}
+.card.flip{animation:flip .6s ease-out}@keyframes flip{0%{transform:rotateY(90deg)}100%{transform:none}}
+.card.back{background:repeating-linear-gradient(45deg,#6b5a3c 0 5px,#7d6a48 5px 10px);box-shadow:inset 0 0 0 2px #c9b07a,0 2px 6px rgba(0,0,0,.4)}
+.card.back.t{background:repeating-linear-gradient(45deg,#3b2a4d 0 5px,#4d3863 5px 10px);box-shadow:inset 0 0 0 2px #b59ce0,0 2px 6px rgba(0,0,0,.4)}
+.c-r{--cc:var(--r)}.c-o{--cc:var(--o)}.c-y{--cc:var(--y)}.c-g{--cc:var(--g)}.c-b{--cc:var(--b)}.c-p{--cc:var(--p)}
+.c-y .cb b{color:#2a1f00;text-shadow:none}
+/* hand */
+.handhead{display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 4px}
+.handhead h2{margin:0;font-size:17px;color:var(--gold2)}
+.handhead .mini{font-size:13px;color:var(--dim)}
+.hand{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:84px;gap:5px;padding-top:12px}
+.hand .slot{height:100%;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.hand .card{transition:transform .2s,box-shadow .2s}
+.hand .card .cb{height:26px}.hand .card .cb b{font-size:20px}.hand .card .cb svg{width:14px;height:14px}
+.hand .card .cs{top:26px}
+.hand .card.tac .tn{display:block}
+.hand .card.no{opacity:.62}
+.selbar{margin:8px 0 2px;padding:8px 10px;border-radius:12px;background:var(--paper);color:var(--pink);font-size:14px;line-height:1.3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:inset 0 0 0 2px var(--gold)}
+.selbar>div{flex:1 1 180px}
+.selbar .pill{min-height:38px}
+.decks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.deck{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1px var(--line);min-height:52px;text-align:left;font-size:13px;line-height:1.15}
+.deck .card{width:26px;height:38px;flex:none;cursor:inherit}
+.deck b{display:block;font-size:17px}
+.deck.can{box-shadow:inset 0 0 0 2px var(--gold2),0 0 14px rgba(246,215,126,.5);animation:zglow 1.4s ease-in-out infinite}
+.deck[disabled]{opacity:.45}
+/* turn bar */
+.turnbar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--deep) 30%);display:flex;justify-content:center}
+.turnbar .in{max-width:600px;width:100%;display:flex;gap:6px;align-items:center;background:var(--paper);color:var(--pink);border-radius:30px;padding:6px 6px 6px 16px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.turnbar .msg{flex:1;font-weight:800;font-size:15px;line-height:1.2}
+.turnbar .msg small{display:block;font-weight:500;color:var(--pdim);font-size:13px}
+.pill{min-height:42px;padding:0 13px;border-radius:22px;background:#2a231a;color:var(--gold2);font-weight:800;font-size:14px;white-space:nowrap;flex:none}
+.pill.ghost{background:transparent;color:var(--pink);box-shadow:inset 0 0 0 1.5px #b9a27a}
+.pill.go{background:linear-gradient(#3f8f4a,#2b6b35);color:#fff}
+.pill .ic{width:18px;height:18px;vertical-align:-4px}
+/* sheets */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(5,10,10,.6);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.scrim.center{align-items:center;padding:16px}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:600px;max-height:88vh;overflow:auto;background:var(--paper);color:var(--pink);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.scrim.center .sheet{border-radius:20px;max-width:440px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h2{margin:0 0 4px;font-size:22px;line-height:1.1;padding-right:44px}
+.sheet h3{margin:16px 0 6px;font-size:15px;color:#6e4400}
+.sheet p{margin:6px 0}
+.sheet .sub{color:var(--pdim);font-size:14px}
+.sx{position:sticky;top:-8px;height:0;z-index:6;display:flex;justify-content:flex-end;margin:-8px -8px 0 0}
+.sheet .close{width:44px;height:44px;border-radius:50%;font-size:20px;font-weight:800;color:var(--pink);background:#eadcb8;box-shadow:0 2px 8px rgba(0,0,0,.25),inset 0 0 0 1.5px #c9b088;flex:none}
+.shead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.shead .card{width:60px;height:86px;flex:none;cursor:default}
+.shead .card .cb{height:28px}.shead .card .cb b{font-size:22px}.shead .card .cs{top:28px}.shead .card.tac .tn{display:block}
+.chip{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:14px;background:#eadcb8;font-size:14px;margin:2px 2px 2px 0}
+.lines{margin:6px 0;padding-left:20px}.lines li{margin:3px 0}
+.box{background:#fff8e8;border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 1px #e2cfa4;margin:10px 0}
+.box.good{box-shadow:inset 0 0 0 1.5px #2f8f5b}.box.bad{box-shadow:inset 0 0 0 1.5px #b3402a}
+.actions{display:grid;gap:8px;margin-top:12px}
+.btn{min-height:50px;border-radius:14px;padding:8px 14px;font-weight:800;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.btn.main{background:linear-gradient(#3a3022,#221a0f);color:var(--gold2);box-shadow:0 3px 0 #000}
+.btn.alt{background:#eadcb8;color:var(--pink);box-shadow:inset 0 0 0 1.5px #c9b088}
+.btn.gold{background:linear-gradient(160deg,#f3d27e,#b8862b);color:#2b1d05}
+.btn.go{background:linear-gradient(#3f8f4a,#2b6b35);color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn small{font-weight:600;font-size:13px;opacity:.85}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#eadcb8;border-radius:14px;padding:4px}
+.seg button{min-height:44px;border-radius:11px;font-weight:700}.seg button.on{background:#2a231a;color:var(--gold2)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:48px;border-bottom:1px solid #e3d2ab}
+.switch{width:52px;height:30px;border-radius:15px;background:#cbb68f;position:relative;flex:none}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:#2f8f5b}.switch.on::after{left:25px}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid #c9b088;background:#fff;padding:8px 12px;color:var(--pink)}
+details{border-bottom:1px solid #e3d2ab;padding:6px 0}summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center;font-family:"Alegreya SC",serif;color:#5a3a00}
+.glossary{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:15px}
+.glossary .card{width:34px;height:48px;cursor:default}
+.ex{display:flex;gap:4px;align-items:center;margin:4px 0}.ex .card{width:34px;height:48px;cursor:default}.ex span{margin-left:6px;font-size:14px}
+.sidebox{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.sidebox>div{background:#fff8e8;border-radius:12px;padding:8px 10px;box-shadow:inset 0 3px 0 var(--pc),inset 0 0 0 1px #e2cfa4}
+.sidebox b.n{font-family:"Alegreya SC",serif;color:#3a2c12}
+.minirow{display:flex;gap:3px;margin:5px 0;min-height:44px}.minirow .card{width:30px;height:44px;cursor:default}.minirow .card .cb{height:18px}.minirow .card .cb b{font-size:13px}.minirow .card .cs{top:18px}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px}
+table.score{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+table.score td,table.score th{padding:6px 4px;border-bottom:1px solid #e3d2ab;text-align:right}
+table.score td:first-child,table.score th:first-child{text-align:left}
+table.score tr.tot td{font-weight:800;font-size:18px;border-bottom:0}
+.banner{text-align:center;padding:6px 0 4px}.banner svg{width:120px;height:80px}.banner h2{font-size:26px;padding:0}
+.shash{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px;padding:8px 12px;border-radius:12px;background:rgba(107,74,14,.08);box-shadow:inset 0 0 0 1.5px rgba(107,74,14,.35)}.shash b{flex:none;font:700 24px ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#6b4a0e}
+/* home */
+.home{text-align:center;padding:10px 0 40px}
+.home svg.hero{width:100%;max-width:440px;height:auto;display:block;margin:0 auto}
+.home h1{font:400 clamp(34px,10vw,52px)/1.05 "Uncial Antiqua",serif;margin:8px 0 0;color:var(--gold2);text-wrap:balance}
+.home .tag2{color:var(--dim);margin:6px 0 18px}
+.home .panel{background:var(--paper);color:var(--pink);border-radius:18px;padding:16px;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.home .panel label{font-size:14px;font-weight:700;color:var(--pdim);display:block;margin:10px 0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}
+.joinbox{margin:8px 0 4px}
+.code{font-family:ui-monospace,Menlo,monospace;font-weight:800;letter-spacing:.08em;background:rgba(226,179,60,.25);padding:0 5px;border-radius:5px}
+.grow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #e3d2ab}.grow:last-child{border-bottom:0}
+.gi{flex:1;display:flex;flex-direction:column;gap:1px;font-size:14px}.gi b{font-family:"Alegreya SC",serif;font-size:15px}
+.adv{border:0;margin-top:8px}.adv summary{font-size:14px;min-height:40px}
+.bar2{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:var(--rad);background:var(--paper);color:var(--pink);box-shadow:inset 0 0 0 2px var(--gold),0 4px 14px rgba(0,0,0,.25);font-size:14px;line-height:1.35}
+.bar2>div{flex:1}.bar2.bad{box-shadow:inset 0 0 0 2px #c0392b,0 4px 14px rgba(0,0,0,.25)}
+.meter{height:10px;border-radius:5px;background:#e3d2ab;overflow:hidden;margin:10px 0 4px}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f8f5b,#e2b33c,#c0392b);transition:width .08s}
+.diag{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--pdim);word-break:break-word;background:#fff8e8;border-radius:8px;padding:6px 8px}
+select{font:inherit;font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid #c9b088;background:#fff;color:var(--pink);padding:6px 10px}
+input[type=range]{width:100%;accent-color:#6e4400;min-height:36px}
+.alertbox{margin:2px 0 8px;padding:10px 12px;border-radius:12px;background:rgba(107,74,14,.08)}
+/* fx */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:80}
+.fly{position:fixed;z-index:81;pointer-events:none}
+.float{position:fixed;font:800 18px "Alegreya Sans";text-shadow:0 2px 4px #000;animation:floatup 1.4s ease-out forwards;white-space:nowrap}
+@keyframes floatup{to{transform:translateY(-46px);opacity:0}}
+.splash{position:fixed;inset:0;display:grid;place-items:center;z-index:85;pointer-events:none}
+.splash div{font:400 clamp(38px,12vw,72px) "Uncial Antiqua",serif;color:var(--gold2);text-shadow:0 4px 0 #5a3d06,0 10px 30px #000;animation:splash 1.8s ease-out forwards;text-align:center;line-height:1}
+.splash small{display:block;font:700 .3em "Alegreya Sans";color:var(--ink);letter-spacing:.08em;margin-top:6px}
+@keyframes splash{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.08);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.15);opacity:0}}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards;z-index:90}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.spark{position:fixed;width:8px;height:8px;border-radius:50%;background:var(--sc,var(--gold2));box-shadow:0 0 10px var(--sc,var(--gold2));animation:spark .9s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:70;width:min(560px,calc(100% - 24px));background:#2a231a;color:var(--ink);border-radius:16px;padding:12px 14px;animation:up .3s;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--gold),0 10px 30px rgba(0,0,0,.5)}
+.toast b{color:var(--gold2);font-family:"Alegreya SC",serif}
+.toast .tx{display:flex;gap:10px;align-items:flex-start}.toast button{margin-left:auto;flex:none}
+.gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));display:grid;place-items:center;text-align:center;padding:20px;overflow:auto}
+.gate h2{font:400 30px "Uncial Antiqua",serif;color:var(--gold2);margin:10px 0}
+.recap{position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:72;width:min(560px,calc(100% - 20px));background:var(--paper);color:var(--pink);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 0 0 2px var(--gold);animation:recapIn .45s cubic-bezier(.2,1.2,.4,1);cursor:pointer;text-align:left;max-height:70vh;overflow:auto}
+.recap.ingate{position:relative;left:auto;top:auto;transform:none;margin:0 auto 18px;cursor:default;width:min(520px,100%);animation:pop .45s ease-out}
+@keyframes recapIn{from{transform:translate(-50%,-30px) scale(.9);opacity:0}}
+.rtitle{font-size:13px;color:#6e4400;letter-spacing:.06em}
+.rhead{font-size:15px;line-height:1.3;margin:2px 0}
+.rrow{margin-top:8px;padding-top:8px;border-top:1px solid #e3d2ab}
+.rname{font:800 14px "Alegreya SC",serif;margin-bottom:4px}
+.rchips{display:flex;flex-wrap:wrap;gap:5px}
+.rc{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:14px;background:#eadcb8;font-size:14px;font-weight:700;animation:chip .5s cubic-bezier(.2,1.5,.4,1) both}
+.rc.good{background:#d9f0dc;color:#14532d}.rc.bad{background:#fbd9cf;color:#7a2510}.rc.gold{background:linear-gradient(160deg,#f3d27e,#d4a548)}
+.rc i.sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--cc)}
+@keyframes chip{from{transform:scale(.3) translateY(8px);opacity:0}}
+.rtap{font-size:12px;color:var(--pdim);text-align:right;margin-top:6px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:360px){.field{--off:21px;--ch:46px}.card .cb b{font-size:14px}.hand{grid-template-rows:76px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<div class="wrap" id="app"></div>
+<div id="layer"></div>
+<div id="fx"></div>
+<script src="https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js" integrity="sha384-Z08g0if/ofBBnqD1tu9zVGV6b7eQlOKZ8isQ5WYoAFKD7hfw94w6HUbaXk8lgioE" crossorigin="anonymous"></script>
+<script>
+/*@@ENGINE-BEGIN@@*/
+// ===== ENGINE: pure game rules, no DOM =====
+const E = (() => {
+// Cards: 0..59 warriors (clan = floor(id/10), strength = id%10+1); 60..69 tactics.
+const CLANS = ['r','o','y','g','b','p'];
+const CLAN = {r:'Rowan', o:'Fox', y:'Broom', g:'Moss', b:'Loch', p:'Heather'};
+const T = {KING:60, QUEEN:61, RIDERS:62, SHIELD:63, MIST:64, BOG:65, SCOUT:66, REGROUP:67, AMBUSH:68, TURNCOAT:69};
+const TAC = {
+  60:{n:'High King', k:'leader', d:'Wild warrior: counts as any clan and any strength 1–10, whatever makes your formation best. Each player may play only one leader per game.'},
+  61:{n:'War Queen', k:'leader', d:'Wild warrior: counts as any clan and any strength 1–10, whatever makes your formation best. Each player may play only one leader per game.'},
+  62:{n:'Outriders', k:'morale', d:'Wild warrior of strength 8, in any clan you need.'},
+  63:{n:'Shieldbearers', k:'morale', d:'Wild warrior of strength 1, 2 or 3, in any clan you need.'},
+  64:{n:'Mist', k:'env', d:'Played on a cairn. Formations stop counting there: the side with the higher total strength wins it.'},
+  65:{n:'Bog', k:'env', d:'Played on a cairn. Each side there needs 4 cards instead of 3 to complete its formation.'},
+  66:{n:'Scout', k:'guile', d:'Draw 3 cards in any mix from the two decks, then put 2 cards from your hand back on top of their decks. This replaces your normal draw.'},
+  67:{n:'Regroup', k:'guile', d:'Move one of your cards from an unclaimed cairn to your side of another unclaimed cairn, or discard it.'},
+  68:{n:'Ambush', k:'guile', d:'Discard any one enemy card (warrior or tactic) from an unclaimed cairn.'},
+  69:{n:'Turncoat', k:'guile', d:'Take one enemy warrior (not a tactic) from an unclaimed cairn and place it on your side of any unclaimed cairn with room.'}
+};
+const FORM = ['Rabble','Run','Clan','Band','Spearhead'];
+const FORMD = ['Any cards: total strength counts.','Consecutive strengths, mixed clans (like 4-5-6).','All one clan, any strengths.','All the same strength (like three 7s).','One clan with consecutive strengths (like Moss 7-8-9). The strongest formation.'];
+const isWar = c => c < 60;
+const clanOf = c => CLANS[Math.floor(c / 10)];
+const valOf = c => c % 10 + 1;
+const cname = c => c < 60 ? CLAN[clanOf(c)] + ' ' + valOf(c) : TAC[c].n;
+const opp = w => w === 'A' ? 'B' : 'A';
+const clone = o => JSON.parse(JSON.stringify(o));
+// seeded RNG (mulberry32), state kept in S.rng
+function seedOf(s){ let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++){ h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return h >>> 0; }
+function rnd(S){ let t = S.rng = (S.rng + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+function shuffle(a, S){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd(S) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function log(S, w, t){ S.log.push({w, t, v:S.v}); if (S.log.length > 400) S.log.splice(0, S.log.length - 400); }
+
+function newGame(o){
+  const gid = o.gid || 'test0';
+  const S = {v:0, id:gid, rng:seedOf('cairns:' + gid), names:{A:o.a || 'Player 1', B:o.b || 'Player 2'}, created:o.created || 0,
+    turn:'A', phase:'play', turnNo:1, moved:0, seq:0, passes:0, scoutDraws:0, scoutRet:0,
+    deck:[], tdeck:[], hand:{A:[], B:[]}, disc:[], tplayed:{A:0, B:0}, leader:{A:false, B:false},
+    flags:[], winner:null, log:[], fx:[], hist:[], cp:null};
+  for (let f = 0; f < 9; f++) S.flags.push({A:[], B:[], env:[], claimed:null, done:{A:null, B:null}});
+  S.deck = shuffle([...Array(60).keys()], S);
+  S.tdeck = shuffle([60,61,62,63,64,65,66,67,68,69], S);
+  for (let k = 0; k < 7; k++){ S.hand.A.push(S.deck.pop()); S.hand.B.push(S.deck.pop()); }
+  log(S, null, 'The clans gather. Each chief holds 7 warriors.');
+  S.cp = snap(S);
+  return S;
+}
+function snap(S){ const k = Object.assign({}, S); delete k.cp; delete k.hist; delete k.log; delete k.fx; return JSON.stringify(k); }
+const actor = S => S.phase === 'over' ? null : S.turn;
+
+// ---------- flags ----------
+const hasEnv = (F, c) => F.env.some(e => e.c === c);
+const capOf = F => hasEnv(F, T.BOG) ? 4 : 3;
+const fogOf = F => hasEnv(F, T.MIST);
+const open = F => !F.claimed;
+const room = (F, who) => open(F) && F[who].length < capOf(F);
+function fixFlag(S, f){       // keep a flag consistent after cards or Bog move
+  const F = S.flags[f], cap = capOf(F);
+  for (const w of ['A','B']){
+    while (F[w].length > cap){ const c = F[w].pop(); S.disc.push(c); log(S, w, 'loses ' + cname(c) + ' at cairn ' + (f + 1) + ': without the Bog only 3 cards fit (the last one placed goes).'); S.fx.push({k:'disc', who:w, c, f}); }
+    if (F[w].length === cap){ if (F.done[w] == null) F.done[w] = ++S.seq; }
+    else F.done[w] = null;
+  }
+}
+// Every troop card not visible on the table (decks + both hands): what a claim must rule out.
+function unseen(S){ const seen = new Set(S.disc); S.flags.forEach(F => { F.A.forEach(c => seen.add(c)); F.B.forEach(c => seen.add(c)); }); const out = []; for (let c = 0; c < 60; c++) if (!seen.has(c)) out.push(c); return out; }
+
+// Best formation a side can reach: its cards plus `need` more warriors from `avail` (troop ids). Wilds take their best values.
+// Returns {r: rank 0..4, s: sum, vals:[{c,v,cl}]?}. With fog only the sum counts (rank 0).
+function wildFits(w, v){ return w === T.RIDERS ? v === 8 : w === T.SHIELD ? v <= 3 : true; }
+const wildMax = w => w === T.RIDERS ? 8 : w === T.SHIELD ? 3 : 10;
+function perms(arr, k){ if (k === 0) return [[]]; const out = []; arr.forEach((x, i) => { perms(arr.slice(0, i).concat(arr.slice(i + 1)), k - 1).forEach(p => out.push([x].concat(p))); }); return out; }
+function best(cards, L, fog, avail){
+  const tr = cards.filter(isWar), wd = cards.filter(c => !isWar(c)), need = L - cards.length;
+  if (need < 0) return {r:-1, s:0};
+  const av = new Set(avail || []);
+  const avByVal = v => (avail || []).filter(c => valOf(c) === v);
+  const sumT = tr.reduce((s, c) => s + valOf(c), 0), sumW = wd.reduce((s, w) => s + wildMax(w), 0);
+  const topAvail = (list, n) => { const vs = list.map(valOf).sort((a, b) => b - a); return vs.length >= n ? vs.slice(0, n).reduce((s, v) => s + v, 0) : null; };
+  const rabble = () => { const t = topAvail(avail || [], need); return t == null ? null : {r:0, s:sumT + sumW + t}; };
+  if (fog) return rabble() || {r:-1, s:0};
+  // assign wilds to target values (list), the rest must be filled by available cards via fillOK(value)
+  const fits = (targets, fillOK) => {
+    for (const p of perms(targets, wd.length)){
+      if (!p.every((v, i) => wildFits(wd[i], v))) continue;
+      const rest = targets.slice(); p.forEach(v => rest.splice(rest.indexOf(v), 1));
+      if (rest.every(fillOK)) return true;
+    }
+    return false;
+  };
+  // Spearhead: one clan, consecutive
+  let bestR = null;
+  const better = (x) => { if (x && (!bestR || x.r > bestR.r || (x.r === bestR.r && x.s > bestR.s))) bestR = x; };
+  for (let ci = 0; ci < 6; ci++){
+    if (!tr.every(c => Math.floor(c / 10) === ci)) continue;
+    for (let s = 11 - L; s >= 1; s--){
+      const tv = []; for (let v = s; v < s + L; v++) tv.push(v);
+      if (!tr.every(c => tv.includes(valOf(c)))) continue;
+      const left = tv.filter(v => !tr.some(c => valOf(c) === v));
+      if (fits(left, v => av.has(ci * 10 + v - 1))){ better({r:4, s:tv.reduce((a, b) => a + b, 0)}); break; }
+    }
+  }
+  if (bestR) return bestR;
+  // Band: all the same strength
+  for (let v = 10; v >= 1; v--){
+    if (!tr.every(c => valOf(c) === v) || !wd.every(w => wildFits(w, v))) continue;
+    if (avByVal(v).length >= need){ better({r:3, s:v * L}); break; }
+  }
+  if (bestR) return bestR;
+  // Clan: one clan
+  for (let ci = 0; ci < 6; ci++){
+    if (!tr.every(c => Math.floor(c / 10) === ci)) continue;
+    const t = topAvail((avail || []).filter(c => Math.floor(c / 10) === ci), need);
+    if (t != null) better({r:2, s:sumT + sumW + t});
+  }
+  if (bestR) return bestR;
+  // Run: consecutive, any clans
+  for (let s = 11 - L; s >= 1; s--){
+    const tv = []; for (let v = s; v < s + L; v++) tv.push(v);
+    const vals = tr.map(valOf);
+    if (new Set(vals).size !== vals.length || !vals.every(v => tv.includes(v))) continue;
+    const left = tv.filter(v => !vals.includes(v));
+    if (fits(left, v => avByVal(v).length > 0)){ better({r:1, s:tv.reduce((a, b) => a + b, 0)}); break; }
+  }
+  if (bestR) return bestR;
+  return rabble() || {r:-1, s:0};
+}
+const cmp = (a, b) => a.r !== b.r ? a.r - b.r : a.s - b.s;
+// Exact strength of a complete side.
+const sideVal = (S, f, w) => { const F = S.flags[f]; return best(F[w], capOf(F), fogOf(F), []); };
+// Can `who` claim flag f now? Returns {ok, why} — why explains in words.
+function claimCheck(S, f, who){
+  const F = S.flags[f], o = opp(who), cap = capOf(F), fog = fogOf(F);
+  if (F.claimed) return {ok:false, why:'already claimed'};
+  if (F[who].length < cap) return {ok:false, why:'incomplete'};
+  const mine = best(F[who], cap, fog, []);
+  if (F[o].length === cap){
+    const theirs = best(F[o], cap, fog, []), d = cmp(mine, theirs);
+    if (d > 0) return {ok:true, why:'stronger', mine, theirs};
+    if (d === 0) return F.done[who] < F.done[o] ? {ok:true, why:'tie-first', mine, theirs} : {ok:false, why:'tie-later', mine, theirs};
+    return {ok:false, why:'weaker', mine, theirs};
+  }
+  const theirs = best(F[o], cap, fog, unseen(S));
+  if (theirs.r < 0 || cmp(mine, theirs) >= 0) return {ok:true, why:'proof', mine, theirs};
+  return {ok:false, why:'could-lose', mine, theirs};
+}
+function winCheck(S){
+  for (const w of ['A','B']){
+    const own = S.flags.map(F => F.claimed === w);
+    if (own.filter(Boolean).length >= 5) return {who:w, how:'five'};
+    for (let f = 0; f + 2 < 9; f++) if (own[f] && own[f + 1] && own[f + 2]) return {who:w, how:'three', at:f};
+  }
+  return null;
+}
+function autoClaim(S, who){
+  for (let f = 0; f < 9; f++){
+    const ck = claimCheck(S, f, who);
+    if (ck.ok){
+      S.flags[f].claimed = who; S.fx.push({k:'claim', who, f, why:ck.why});
+      const how = ck.why === 'proof' ? ' (proved: nothing left can beat a ' + FORM[ck.mine.r] + ' of ' + ck.mine.s + ')' : ck.why === 'tie-first' ? ' (a tie, but completed first)' : ' with a ' + FORM[ck.mine.r] + ' of ' + ck.mine.s + ' against ' + FORM[ck.theirs.r] + ' ' + ck.theirs.s;
+      log(S, who, 'claims cairn ' + (f + 1) + how + '.');
+      const w = winCheck(S);
+      if (w){ S.winner = w; S.phase = 'over'; S.fx.push({k:'win', who:w.who, how:w.how});
+        log(S, w.who, w.how === 'five' ? 'holds five cairns and wins!' : 'holds three cairns in a row (' + (w.at + 1) + '–' + (w.at + 3) + ') and wins!'); return; }
+    }
+  }
+}
+
+// ---------- legality ----------
+const canTactic = (S, who) => S.tplayed[who] <= S.tplayed[opp(who)];
+function placeTargets(S, who, c){        // flags where card c can be played
+  const out = [];
+  if (isWar(c) || TAC[c].k === 'leader' || TAC[c].k === 'morale'){
+    if (!isWar(c) && !canTactic(S, who)) return out;
+    if (TAC[c] && TAC[c].k === 'leader' && S.leader[who]) return out;
+    S.flags.forEach((F, f) => { if (room(F, who)) out.push(f); });
+  } else if (TAC[c].k === 'env'){
+    if (!canTactic(S, who)) return out;
+    S.flags.forEach((F, f) => { if (open(F)) out.push(f); });
+  }
+  return out;
+}
+function warPlayable(S, who){ return S.hand[who].some(c => isWar(c) && placeTargets(S, who, c).length); }
+const ownCardsOnOpen = (S, who) => { const out = []; S.flags.forEach((F, f) => { if (!open(F)) return; F[who].forEach(c => out.push({c, f})); F.env.forEach(e => { if (e.owner === who) out.push({c:e.c, f, env:true}); }); }); return out; };
+function guileOK(S, who, c){
+  if (!canTactic(S, who)) return false;
+  if (c === T.SCOUT) return S.deck.length + S.tdeck.length > 0;
+  if (c === T.REGROUP) return ownCardsOnOpen(S, who).length > 0;
+  if (c === T.AMBUSH) return ownCardsOnOpen(S, opp(who)).length > 0;
+  if (c === T.TURNCOAT) return ownCardsOnOpen(S, opp(who)).some(x => !x.env && isWar(x.c)) && S.flags.some(F => room(F, who));
+  return false;
+}
+function playable(S, who, c){ if (isWar(c) || TAC[c].k !== 'guile') return placeTargets(S, who, c).length > 0; return guileOK(S, who, c); }
+const canPass = S => S.phase === 'play' && !warPlayable(S, S.turn);
+// All legal actions (for tests, bots and the coach)
+function legal(S){
+  const who = S.turn, out = [];
+  if (S.phase === 'over') return out;
+  if (S.phase === 'draw' || S.phase === 'scout'){ if (S.deck.length) out.push({type:'draw', d:'t'}); if (S.tdeck.length) out.push({type:'draw', d:'x'}); return out; }
+  if (S.phase === 'scoutret'){ S.hand[who].forEach(c => out.push({type:'ret', c})); return out; }
+  for (const c of S.hand[who]){
+    if (isWar(c) || TAC[c].k !== 'guile'){ placeTargets(S, who, c).forEach(f => out.push({type:'play', c, f})); continue; }
+    if (!guileOK(S, who, c)) continue;
+    if (c === T.SCOUT) out.push({type:'scout'});
+    if (c === T.REGROUP) ownCardsOnOpen(S, who).forEach(x => { out.push({type:'regroup', t:x.c, f:'z'}); S.flags.forEach((F, f) => { if (f !== x.f && open(F) && (x.env ? !hasEnv(F, x.c) : F[who].length < capOf(F))) out.push({type:'regroup', t:x.c, f}); }); });
+    if (c === T.AMBUSH) ownCardsOnOpen(S, opp(who)).forEach(x => out.push({type:'ambush', t:x.c}));
+    if (c === T.TURNCOAT) ownCardsOnOpen(S, opp(who)).filter(x => !x.env && isWar(x.c)).forEach(x => S.flags.forEach((F, f) => { if (room(F, who)) out.push({type:'turncoat', t:x.c, f}); }));
+  }
+  if (canPass(S)) out.push({type:'pass'});
+  return out;
+}
+// where is card c on the table?
+function findCard(S, c){ for (let f = 0; f < 9; f++){ const F = S.flags[f]; for (const w of ['A','B']){ const i = F[w].indexOf(c); if (i >= 0) return {f, w, i}; } const e = F.env.findIndex(x => x.c === c); if (e >= 0) return {f, w:F.env[e].owner, env:true, i:e}; } return null; }
+
+// ---------- turn flow ----------
+function takeFromHand(S, who, c){ const i = S.hand[who].indexOf(c); if (i < 0) throw new Error('That card is not in your hand'); S.hand[who].splice(i, 1); }
+function useTactic(S, who, c){ if (!isWar(c)){ if (!canTactic(S, who)) throw new Error('You can’t play more tactics than your rival plus one'); S.tplayed[who]++; if (TAC[c].k === 'leader'){ if (S.leader[who]) throw new Error('Only one leader per player'); S.leader[who] = true; } } }
+function afterPlay(S, who){        // claim, check win, then draw step
+  autoClaim(S, who);
+  if (S.phase === 'over') return;
+  S.phase = 'draw';
+  autoDraw(S);
+}
+function autoDraw(S){             // nothing to choose: draw from the only deck left, or skip
+  if (S.phase !== 'draw') return;
+  if (S.deck.length && S.tdeck.length) return;
+  if (S.deck.length || S.tdeck.length){ const d = S.deck.length ? 't' : 'x'; drawOne(S, S.turn, d, true); }
+  else log(S, S.turn, 'can’t draw: both decks are empty.');
+  endTurn(S);
+}
+function drawOne(S, who, d, auto){
+  const c = (d === 't' ? S.deck : S.tdeck).pop(); if (c == null) throw new Error('That deck is empty');
+  S.hand[who].push(c); S.fx.push({k:'draw', who, d, c});
+  log(S, who, 'draws a ' + (d === 't' ? 'warrior' : 'tactic') + (auto ? ' (the only deck left)' : '') + '.');
+}
+function endTurn(S){
+  S.turn = opp(S.turn); S.phase = 'play'; S.turnNo++; S.moved = 0;
+  S.hist = (S.hist || []).concat([S.cp]).slice(-12);
+  S.cp = snap(S);
+  S.fx.push({k:'turn', who:S.turn});
+}
+function apply(S0, a){
+  if (a.type === 'undo') return undo(S0, a);
+  const who = actor(S0); if (!who) throw new Error('Game over');
+  const S = clone(S0); S.v = S0.v + 1; S.fx = []; S.moved = (S0.moved || 0) + 1;
+  const me = S.hand[who];
+  switch (a.type){
+    case 'play': {
+      if (S.phase !== 'play') throw new Error('Not the time to play a card');
+      const c = a.c, f = a.f, F = S.flags[f];
+      if (!me.includes(c)) throw new Error('Card not in hand');
+      if (!placeTargets(S, who, c).includes(f)) throw new Error('That card can’t go there');
+      if (!isWar(c) && TAC[c].k === 'env' && hasEnv(F, c)) throw new Error('Already there');
+      takeFromHand(S, who, c); useTactic(S, who, c);
+      if (!isWar(c) && TAC[c].k === 'env'){ F.env.push({c, owner:who}); log(S, who, 'casts ' + TAC[c].n + ' over cairn ' + (f + 1) + (c === T.MIST ? ': only total strength counts there now.' : ': each side there needs 4 cards.')); }
+      else { F[who].push(c); log(S, who, 'sends ' + cname(c) + ' to cairn ' + (f + 1) + '.'); }
+      S.fx.push({k:'play', who, c, f});
+      S.passes = 0; fixFlag(S, f); afterPlay(S, who); return S;
+    }
+    case 'scout': {
+      if (S.phase !== 'play' || !me.includes(T.SCOUT) || !guileOK(S, who, T.SCOUT)) throw new Error('Can’t scout now');
+      takeFromHand(S, who, T.SCOUT); useTactic(S, who, T.SCOUT); S.disc.push(T.SCOUT); S.passes = 0;
+      S.fx.push({k:'guile', who, c:T.SCOUT}); log(S, who, 'plays Scout: draws 3, then returns 2.');
+      autoClaim(S, who); if (S.phase === 'over') return S;
+      S.phase = 'scout'; S.scoutDraws = 3; S.scoutGot = 0; scoutStep(S); return S;
+    }
+    case 'draw': {
+      if (S.phase !== 'draw' && S.phase !== 'scout') throw new Error('Not the time to draw');
+      drawOne(S, who, a.d);
+      if (S.phase === 'draw'){ endTurn(S); return S; }
+      S.scoutDraws--; S.scoutGot++; scoutStep(S); return S;
+    }
+    case 'ret': {
+      if (S.phase !== 'scoutret') throw new Error('Not returning cards');
+      takeFromHand(S, who, a.c); (isWar(a.c) ? S.deck : S.tdeck).push(a.c); S.scoutRet--;
+      S.fx.push({k:'ret', who, c:a.c}); log(S, who, 'puts a ' + (isWar(a.c) ? 'warrior' : 'tactic') + ' back on top of its deck.');
+      if (S.scoutRet <= 0) endTurn(S);
+      return S;
+    }
+    case 'regroup': {
+      if (S.phase !== 'play' || !me.includes(T.REGROUP) || !guileOK(S, who, T.REGROUP)) throw new Error('Can’t regroup now');
+      const at = findCard(S, a.t); if (!at || at.w !== who || !open(S.flags[at.f])) throw new Error('Pick one of your own cards on an unclaimed cairn');
+      const F0 = S.flags[at.f];
+      if (a.f !== 'z'){ const F1 = S.flags[a.f]; if (a.f === at.f || !open(F1)) throw new Error('Pick another unclaimed cairn');
+        if (at.env ? hasEnv(F1, a.t) : F1[who].length >= capOf(F1)) throw new Error('No room there'); }
+      takeFromHand(S, who, T.REGROUP); useTactic(S, who, T.REGROUP); S.disc.push(T.REGROUP); S.passes = 0;
+      if (at.env) F0.env.splice(at.i, 1); else F0[who].splice(at.i, 1);
+      if (a.f === 'z'){ S.disc.push(a.t); log(S, who, 'plays Regroup: withdraws ' + cname(a.t) + ' from cairn ' + (at.f + 1) + ' and discards it.'); }
+      else { const F1 = S.flags[a.f]; if (at.env) F1.env.push({c:a.t, owner:who}); else F1[who].push(a.t); log(S, who, 'plays Regroup: moves ' + cname(a.t) + ' from cairn ' + (at.f + 1) + ' to cairn ' + (a.f + 1) + '.'); }
+      S.fx.push({k:'guile', who, c:T.REGROUP, t:a.t, from:at.f, to:a.f});
+      fixFlag(S, at.f); if (a.f !== 'z') fixFlag(S, a.f);
+      afterPlay(S, who); return S;
+    }
+    case 'ambush': {
+      if (S.phase !== 'play' || !me.includes(T.AMBUSH) || !guileOK(S, who, T.AMBUSH)) throw new Error('Can’t ambush now');
+      const o = opp(who), at = findCard(S, a.t); if (!at || at.w !== o || !open(S.flags[at.f])) throw new Error('Pick an enemy card on an unclaimed cairn');
+      takeFromHand(S, who, T.AMBUSH); useTactic(S, who, T.AMBUSH); S.disc.push(T.AMBUSH); S.passes = 0;
+      const F = S.flags[at.f]; if (at.env) F.env.splice(at.i, 1); else F[o].splice(at.i, 1); S.disc.push(a.t);
+      log(S, who, 'plays Ambush: ' + S.names[o] + '’s ' + cname(a.t) + ' at cairn ' + (at.f + 1) + ' is discarded.');
+      S.fx.push({k:'guile', who, c:T.AMBUSH, t:a.t, from:at.f});
+      fixFlag(S, at.f); afterPlay(S, who); return S;
+    }
+    case 'turncoat': {
+      if (S.phase !== 'play' || !me.includes(T.TURNCOAT) || !guileOK(S, who, T.TURNCOAT)) throw new Error('Can’t use Turncoat now');
+      const o = opp(who), at = findCard(S, a.t); if (!at || at.w !== o || at.env || !isWar(a.t) || !open(S.flags[at.f])) throw new Error('Pick an enemy warrior on an unclaimed cairn');
+      const F1 = S.flags[a.f]; if (!F1 || !room(F1, who)) throw new Error('No room on your side there');
+      takeFromHand(S, who, T.TURNCOAT); useTactic(S, who, T.TURNCOAT); S.disc.push(T.TURNCOAT); S.passes = 0;
+      S.flags[at.f][o].splice(at.i, 1); F1[who].push(a.t);
+      log(S, who, 'plays Turncoat: ' + cname(a.t) + ' deserts ' + S.names[o] + ' at cairn ' + (at.f + 1) + ' and joins ' + S.names[who] + ' at cairn ' + (a.f + 1) + '.');
+      S.fx.push({k:'guile', who, c:T.TURNCOAT, t:a.t, from:at.f, to:a.f});
+      fixFlag(S, at.f); fixFlag(S, a.f); afterPlay(S, who); return S;
+    }
+    case 'pass': {
+      if (!canPass(S)) throw new Error('You still have a warrior you can play');
+      S.passes++; log(S, who, 'can’t send a warrior anywhere and passes.'); S.fx.push({k:'pass', who});
+      autoClaim(S, who); if (S.phase === 'over') return S;
+      if (S.passes >= 2){       // nobody can move any more: most cairns wins
+        const a2 = S.flags.filter(F => F.claimed === 'A').length, b2 = S.flags.filter(F => F.claimed === 'B').length;
+        S.winner = a2 === b2 ? {who:'tie', how:'stuck'} : {who:a2 > b2 ? 'A' : 'B', how:'stuck'}; S.phase = 'over';
+        S.fx.push({k:'win', who:S.winner.who, how:'stuck'}); log(S, null, 'Neither side can move. ' + (a2 === b2 ? 'A draw.' : S.names[S.winner.who] + ' holds more cairns and wins.')); return S;
+      }
+      endTurn(S); return S;
+    }
+  }
+  throw new Error('Unknown action');
+}
+function scoutStep(S){
+  if (S.scoutDraws > 0 && (S.deck.length || S.tdeck.length)) return;   // keep drawing
+  S.phase = 'scoutret'; S.scoutRet = Math.min(2, S.scoutGot || 0);
+  if (S.scoutRet <= 0) endTurn(S);
+}
+function canUndo(S){ return !!(S && ((S.moved || 0) > 0 || (S.hist && S.hist.length))); }
+function undo(S0, a){
+  if (!canUndo(S0)) throw new Error('Nothing to take back');
+  let hist = (S0.hist || []).slice(), cp;
+  if ((S0.moved || 0) > 0) cp = S0.cp; else cp = hist.pop();
+  const R = JSON.parse(cp); R.cp = cp; R.hist = hist; R.moved = 0;
+  R.v = S0.v + 1; R.log = S0.log.slice(); R.fx = [{k:'undo', by:a.by || null}];
+  log(R, a.by || null, 'takes back to the start of ' + R.names[R.turn] + '’s turn.');
+  return R;
+}
+// Side summary for display: current best (complete) or potential
+function sideInfo(S, f, w){
+  const F = S.flags[f], cap = capOf(F), fog = fogOf(F), n = F[w].length;
+  if (n === cap) return {done:true, v:best(F[w], cap, fog, [])};
+  return {done:false, n, cap, pot:best(F[w], cap, fog, unseen(S))};
+}
+return {CLANS, CLAN, T, TAC, FORM, FORMD, isWar, clanOf, valOf, cname, opp, clone, seedOf, newGame, apply, actor, legal, playable, placeTargets, guileOK, canTactic, canPass,
+  best, cmp, sideVal, claimCheck, unseen, capOf, fogOf, hasEnv, room, open, findCard, ownCardsOnOpen, canUndo, sideInfo, winCheck, warPlayable};
+})();
+/*@@ENGINE-END@@*/
+/*@@PROTO-BEGIN@@*/
+// ===== PROTOCOL: compact moves + messages, shared by sound and internet =====
+const P = (() => {
+const b36 = (n, w) => n.toString(36).padStart(w, '0');
+// FNV-1a over a canonical snapshot of everything that matters for play (not names, log or UI state)
+function canon(S){
+  return JSON.stringify([S.turn, S.phase, S.turnNo, S.moved, S.seq, S.passes, S.scoutDraws, S.scoutRet, S.scoutGot || 0, S.deck, S.tdeck, S.hand, S.disc, S.tplayed, S.leader, S.flags, S.winner, S.rng]);
+}
+function fnv(str){ let h = 0x811c9dc5; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
+const check = S => (fnv(canon(S)) % 36).toString(36);
+const shortHash = s => b36(fnv('nc:' + s) % 1679616, 4);
+const stateHash = S => b36(fnv(canon(S)) % 1679616, 4).toUpperCase();
+function newGid(){ let g = ''; const a = new Uint8Array(5); (self.crypto || crypto).getRandomValues(a); for (const x of a) g += (x % 36).toString(36); return g; }
+const cleanName = s => String(s || '').replace(/[^A-Za-z0-9 ._-]/g, '').trim().slice(0, 8);
+// action <-> code (1-4 chars)
+function encode(S, a){
+  switch (a.type){
+    case 'play': return 'p' + b36(a.c, 2) + a.f;
+    case 'scout': return 's';
+    case 'draw': return 'd' + a.d;
+    case 'ret': return 'r' + b36(a.c, 2);
+    case 'regroup': return 'g' + b36(a.t, 2) + (a.f === 'z' ? 'z' : a.f);
+    case 'ambush': return 'a' + b36(a.t, 2);
+    case 'turncoat': return 't' + b36(a.t, 2) + a.f;
+    case 'pass': return 'n';
+    case 'undo': return 'u' + (a.by || '-');
+  }
+  throw new Error('Unencodable move');
+}
+function decode(S, code){
+  const k = code[0], r = code.slice(1), n2 = () => parseInt(r.slice(0, 2), 36);
+  switch (k){
+    case 'p': return {type:'play', c:n2(), f:+r[2]};
+    case 's': return {type:'scout'};
+    case 'd': return {type:'draw', d:r};
+    case 'r': return {type:'ret', c:n2()};
+    case 'g': return {type:'regroup', t:n2(), f:r[2] === 'z' ? 'z' : +r[2]};
+    case 'a': return {type:'ambush', t:n2()};
+    case 't': return {type:'turncoat', t:n2(), f:+r[2]};
+    case 'n': return {type:'pass'};
+    case 'u': return {type:'undo', by: r === '-' ? null : r};
+  }
+  throw new Error('Unknown move code ' + code);
+}
+// Build the state for a game record: G = {gid, names, moves:[code...]}
+function replay(G, upto){
+  let S = E.newGame({gid:G.gid, a:G.names.A, b:G.names.B, created:G.created});
+  const n = upto == null ? G.moves.length : upto;
+  for (let i = 0; i < n; i++) S = E.apply(S, decode(S, G.moves[i]));
+  return S;
+}
+// ---- messages (each <= 16 chars)
+const msgN = G => 'N' + G.gid + '1' + G.hostSeat + cleanName(G.names[G.hostSeat]);
+const msgJ = G => 'J' + G.gid + cleanName(G.names[E.opp(G.hostSeat)]);
+const msgM = (G, i, chk) => 'M' + G.gid + b36(i, 2) + G.moves[i] + chk;
+const msgX = (G, seat) => 'X' + G.gid + seat;
+const msgY = (G, seat) => 'Y' + G.gid + seat;
+const msgR = (G, i) => 'R' + G.gid + b36(i, 2) + Math.random().toString(36).slice(2, 5).padEnd(3, '0');   // catch-up request from index i (random tag so it never looks like our own echo)
+const msgA = (G, seat, key) => 'A' + G.gid + seat + (key || '-');   // push-alert topic for that seat (9 chars) or '-' for off
+function parse(t){
+  t = String(t || '').trim(); if (t.length < 7 || t.length > 16) return null;
+  const type = t[0], gid = t.slice(1, 6); if (!/^[0-9a-z]{5}$/.test(gid)) return null;
+  const rest = t.slice(6);
+  if (type === 'N'){ if (rest.length < 2 || !/[AB]/.test(rest[1])) return null; return {type, gid, opts:rest[0], hostSeat:rest[1], name:cleanName(rest.slice(2)) || 'Host'}; }
+  if (type === 'J') return {type, gid, name:cleanName(rest) || 'Guest'};
+  if (type === 'M'){ if (rest.length < 4) return null; return {type, gid, i:parseInt(rest.slice(0, 2), 36), code:rest.slice(2, -1), chk:rest.slice(-1)}; }
+  if (type === 'X' || type === 'Y'){ if (!/^[AB]$/.test(rest)) return null; return {type, gid, seat:rest}; }
+  if (type === 'R'){ if (!/^[0-9a-z]{2}([0-9a-z]{3})?$/.test(rest)) return null; return {type, gid, i:parseInt(rest.slice(0, 2), 36)}; }
+  if (type === 'A'){ if (!/^[AB]([0-9a-z]{9}|-)$/.test(rest)) return null; return {type, gid, seat:rest[0], key:rest[1] === '-' ? null : rest.slice(1)}; }
+  return null;
+}
+return {encode, decode, replay, check, shortHash, stateHash, newGid, cleanName, msgN, msgJ, msgM, msgX, msgY, msgA, msgR, parse, fnv};
+})();
+/*@@PROTO-END@@*/
+/*@@NET-BEGIN@@*/
+// ===== TRANSPORTS: internet relay (ntfy.sh) and sound (ggwave) =====
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const NET = (() => {
+  const BASE = 'https://ntfy.sh';
+  const topicOf = gid => 'cairns-' + gid + '-' + P.shortHash(gid);
+  let es = null, esGid = null, status = 'off', seen = new Set(), sent = new Set(), outbox = [], flushing = false, lastErr = '';
+  let onText = () => {}, onStatus = () => {};
+  const emit = () => onStatus();
+  function connect(gid){
+    if (es && esGid === gid) return;
+    disconnect(); esGid = gid; status = 'connecting'; emit();
+    try { es = new EventSource(BASE + '/' + topicOf(gid) + '/sse?since=all'); }
+    catch (e) { status = 'error'; lastErr = e.message; emit(); return; }
+    es.onopen = () => { status = 'online'; emit(); flush(); };
+    es.onerror = () => { status = navigator.onLine === false ? 'offline' : 'reconnecting'; emit(); };
+    es.onmessage = ev => {
+      let d; try { d = JSON.parse(ev.data); } catch (_) { return; }
+      if ((d.event && d.event !== 'message') || typeof d.message !== 'string') return;
+      if (d.id) { if (seen.has(d.id)) return; seen.add(d.id); }
+      if (sent.has(d.message)) return;              // our own echo
+      if (status !== 'online') { status = 'online'; emit(); }
+      d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet', d.time); });
+    };
+  }
+  function disconnect(){ if (es) { es.close(); es = null; } esGid = null; status = 'off'; seen = new Set(); emit(); }
+  // Batch lines into as few POSTs as possible (each up to ~3500 chars)
+  function publish(gid, lines){
+    let cur = [], len = 0;
+    const push = () => { if (cur.length) outbox.push({gid, body: cur.join('\n')}); cur = []; len = 0; };
+    for (const l of lines) { if (len + l.length + 1 > 3500) push(); cur.push(l); len += l.length + 1; }
+    push(); flush();
+  }
+  async function flush(){
+    if (flushing) return; flushing = true;
+    while (outbox.length) {
+      const o = outbox[0]; sent.add(o.body);
+      try {
+        const r = await fetch(BASE + '/' + topicOf(o.gid), {method: 'POST', body: o.body});
+        if (!r.ok) throw new Error('relay said ' + r.status);
+        outbox.shift(); lastErr = '';
+      } catch (e) {
+        lastErr = e.message || String(e); emit();
+        await sleep(5000);
+        if (navigator.onLine === false) break;
+      }
+    }
+    flushing = false; emit();
+  }
+  // Push alert to a player's personal topic (they subscribe to it in the ntfy app). Best effort, retried once.
+  async function alert(key, o){
+    const body = JSON.stringify(Object.assign({topic:'nca-' + key}, o));
+    for (let k = 0; k < 2; k++){ try { const r = await fetch(BASE + '/', {method:'POST', body}); if (r.ok) return true; } catch (e){ lastErr = 'alert: ' + (e.message || e); } await sleep(3000); }
+    return false;
+  }
+  addEventListener('online', () => flush());
+  return { connect, disconnect, publish, topicOf, alert,
+    set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; },
+    get status(){ return status; }, get pending(){ return outbox.length; }, get lastErr(){ return lastErr; }, get gid(){ return esGid; } };
+})();
+
+// Sound transport: speaker -> mic chirps. Adapted from Chirp Tac Toe.
+const SND = (() => {
+  const RATE = 48000;
+  const PROTOS = [
+    ['GGWAVE_PROTOCOL_ULTRASOUND_FAST', 'Ultrasonic, fast (default, near-silent)'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_FASTEST', 'Ultrasonic, fastest'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_NORMAL', 'Ultrasonic, most reliable'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_FAST', 'Audible, fast (try if ultrasonic misses)'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_FASTEST', 'Audible, fastest'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_NORMAL', 'Audible, most reliable (slowest)']
+  ];
+  let opt = {proto: 'GGWAVE_PROTOCOL_ULTRASOUND_FAST', vol: 50, v: 2};
+  try { const sv = JSON.parse(localStorage.getItem('nc.snd') || '{}'); if (sv.v !== 2) delete sv.proto; Object.assign(opt, sv, {v: 2}); } catch (_) {}
+  const saveOpt = () => { try { localStorage.setItem('nc.snd', JSON.stringify(opt)); } catch (_) {} };
+  let ctx = null, gg = null, inst = null, stream = null, src = null, proc = null, feed = null;
+  let started = false, listening = false, sending = false, queue = [], lastHeard = '', lastSent = '', level = 0, err = '';
+  let onText = () => {}, onStatus = () => {}, onLevel = () => {};
+  const emit = () => onStatus();
+  const available = () => typeof ggwave_factory === 'function';
+  // <audio> plays through the loudspeaker even with the iPhone silent switch on
+  const player = new Audio(); player.playsInline = true; player.preload = 'auto';
+  let unlocked = false;
+  function wavBlob(f){
+    const n = f.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, f[i])) * 32767, true);
+    return new Blob([buf], {type: 'audio/wav'});
+  }
+  async function unlock(){                      // call from a tap: plays a silent clip
+    if (unlocked) return;
+    try { const u = URL.createObjectURL(wavBlob(new Float32Array(2400))); player.src = u; player.volume = 1; await player.play(); unlocked = true; }
+    catch (e) { err = 'Speaker unlock: ' + (e.message || e); }
+  }
+  async function play(f){
+    const secs = f.length / RATE;
+    try {
+      const u = URL.createObjectURL(wavBlob(f)); player.src = u; player.currentTime = 0;
+      await player.play();
+      await new Promise(res => { player.onended = res; setTimeout(res, secs * 1000 + 1500); });
+      URL.revokeObjectURL(u);
+    } catch (e) {
+      err = 'Audio element failed, used Web Audio';
+      await ctx.resume();
+      const b = ctx.createBuffer(1, f.length, RATE); b.getChannelData(0).set(f);
+      const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
+      await new Promise(res => { s.onended = res; s.start(); setTimeout(res, secs * 1000 + 800); });
+    }
+  }
+  async function engine(){
+    if (inst !== null) return;                  // instance 0 is valid: never test with !inst
+    if (!available()) throw new Error('Sound library did not load. Open the game once with internet, then try again.');
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { ctx = new AC({sampleRate: RATE}); } catch (_) { ctx = new AC(); }
+    gg = await ggwave_factory(); if (gg.disableLog) gg.disableLog();
+    const p = gg.getDefaultParameters(); p.sampleRateInp = RATE; p.sampleRateOut = RATE;
+    inst = gg.init(p);
+  }
+  const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} };
+  function decodeChunk(c){
+    const r = gg.decode(inst, new Int8Array(new Float32Array(c).buffer));
+    if (r && r.length) { const t = new TextDecoder('utf-8').decode(r); lastHeard = t.replace(/\n/g, ' | '); emit(); t.split('\n').forEach(x => { x = x.trim(); if (x) onText(x, 'sound'); }); }
+  }
+  function feeder(inRate){                      // decode at 48 kHz, resampling other mic rates
+    if (inRate === RATE) return decodeChunk;
+    const step = inRate / RATE, acc = new Float32Array(1024); let pos = 0, prev = 0, n = 0;
+    return d => { const L = d.length;
+      while (pos < L) { const i = Math.floor(pos), t = pos - i, a = i === 0 ? prev : d[i - 1], b = d[i];
+        acc[n++] = a + (b - a) * t; if (n === 1024) { decodeChunk(acc); n = 0; } pos += step; }
+      pos -= L; prev = d[L - 1]; };
+  }
+  async function openMic(){
+    feed = feeder(ctx.sampleRate);
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+    src = ctx.createMediaStreamSource(stream);
+    proc = ctx.createScriptProcessor(1024, 1, 1);
+    proc.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i];
+      level = Math.sqrt(s / (d.length / 4)); onLevel(level); feed(d); };
+    src.connect(proc); proc.connect(ctx.destination);
+    listening = true; emit();
+  }
+  function closeMic(){
+    try { if (proc) { proc.onaudioprocess = null; proc.disconnect(); } if (src) src.disconnect(); if (stream) stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    proc = src = stream = null; listening = false; level = 0; onLevel(0); emit();
+  }
+  async function start(){                       // must be called from a tap
+    if (started) return true;
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('No microphone access here. Open the game in Safari or Chrome over https.');
+      await unlock(); await engine();
+      session('auto');                          // never 'play-and-record': it routes to the earpiece
+      await ctx.resume(); await openMic();
+      started = true; err = ''; emit(); pump(); return true;
+    } catch (e) {
+      err = e && e.name === 'NotAllowedError' ? 'Microphone blocked. Allow it in your browser settings.' : (e.message || String(e));
+      emit(); return false;
+    }
+  }
+  function stop(){ closeMic(); started = false; queue = []; try { if (ctx) ctx.suspend(); } catch (_) {} emit(); }
+  function send(text){ queue.push(text); pump(); }
+  async function pump(){
+    if (sending || !started || !queue.length) return;
+    sending = true; emit();
+    while (queue.length && started) {
+      const text = queue.shift();
+      try {
+        closeMic(); try { await ctx.suspend(); } catch (_) {}
+        session('playback'); await sleep(400);
+        const w = gg.encode(inst, text, gg.ProtocolId[opt.proto] ?? gg.ProtocolId.GGWAVE_PROTOCOL_ULTRASOUND_FAST, opt.vol);
+        await play(new Float32Array(w.buffer.slice(w.byteOffset, w.byteOffset + w.byteLength)));
+        lastSent = text.replace(/\n/g, ' | ');
+        try { (window.__sndLog = window.__sndLog || []).push(text); } catch (_) {}
+      } catch (e) { err = 'Send failed: ' + (e.message || e); }
+      session('auto'); await sleep(150);
+      try { await ctx.resume(); if (started) await openMic(); }
+      catch (e) { err = 'Mic did not restart. Turn sound off and on.'; started = false; }
+      emit();
+    }
+    sending = false; emit();
+  }
+  async function test(){ if (!started) return; send('speaker test'); }
+  function diag(extra){
+    return 'audio ' + (ctx ? ctx.state + ' @ ' + ctx.sampleRate + ' Hz' : 'off') + ' · mic ' + (listening ? 'on' : sending ? 'paused (sending)' : 'off') +
+      ' · session ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a') + ' · decoder ' + (inst !== null ? 'ready' : available() ? 'not started' : 'missing') +
+      (extra || '') + ' · heard: ' + (lastHeard || '—') + (lastSent ? ' · sent: ' + lastSent : '') + (err ? ' · ' + err : '');
+  }
+  return { PROTOS, available, start, stop, send, test, diag, unlock,
+    get opt(){ return opt; }, setOpt(k, v){ opt[k] = v; saveOpt(); emit(); },
+    get started(){ return started; }, get sending(){ return sending; }, get queued(){ return queue.length; }, get err(){ return err; },
+    set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; }, set onLevel(f){ onLevel = f; } };
+})();
+/*@@NET-END@@*/
+/*@@UI-BEGIN@@*/
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {CLANS, CLAN, T, TAC, FORM, FORMD, isWar, clanOf, valOf, cname} = E;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- prefs (this device only) ----------
+const LS = {get(k, d){ try { const v = localStorage.getItem('cairns.' + k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } },
+            set(k, v){ try { localStorage.setItem('cairns.' + k, JSON.stringify(v)); } catch (e){} }};
+const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, flash:true, alerts:false, seen:{}}, LS.get('prefs', {}));
+if (!prefs.alertKey){ const a = new Uint8Array(9); crypto.getRandomValues(a); prefs.alertKey = [...a].map(x => (x % 36).toString(36)).join(''); }
+const savePrefs = () => LS.set('prefs', prefs);
+savePrefs();
+
+// ---------- state ----------
+let games = LS.get('games', {}) || {};
+let G = null, S = null, applied = 0;
+let myName = LS.get('name', '');
+const ui = {sheet:null, sel:null, gsel:null, ret:null, hint:null, gate:null, lastActor:null, overSeen:null, toastQ:[], lastFx:0, rects:null, home:true,
+  joining:null, invite:null, hseat:'A', joinBox:false, turnBase:null, recap:null};
+const seat = () => G && G.role !== 'local' ? G.mySeat : null;
+
+// ---------- icons ----------
+const IC = {
+  menu:'<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  book:'<path d="M5 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H5zM19 4.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  undo:'<path d="M9 7L4 12l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 12H14a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" transform="translate(0 -3)"/>',
+  sound:'<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  again:'<path d="M20 11a8 8 0 1 0-2.3 5.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20.5 4.5V11h-6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  flag:'<path d="M5 21V3.5M5 4h12l-3 4 3 4H5" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  stone:'<use href="#cairn"/>',
+  tac:'<path d="M12 2l2.6 6.5 7 .5-5.4 4.4 1.8 6.8L12 16.5 6 20.2l1.8-6.8L2.4 9l7-.5z" fill="#cdb8f0"/>'
+};
+const ic = (n, cls = 'ic') => n === 'stone' ? `<svg class="${cls}" viewBox="0 0 34 30" aria-hidden="true"><use href="#cairn"/></svg>` : `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const SIGIL = {
+  r:'<circle cx="7.5" cy="15" r="4.6"/><circle cx="16.5" cy="15" r="4.6"/><circle cx="12" cy="7.5" r="4.6"/>',
+  o:'<path d="M2.5 3l6 5.5h7L21.5 3 20 13l-8 8.5L4 13z"/>',
+  y:'<path d="M12 1.5l2.8 6.8 7.2.6-5.5 4.6 1.8 7L12 16.8l-6.3 3.7 1.8-7L2 8.9l7.2-.6z"/>',
+  g:'<path d="M3.5 20.5C3.5 9 10 3.5 20.5 3.5c0 10.5-5.5 17-17 17z"/>',
+  b:'<path d="M1.5 8.5c3.5-3.5 6-3.5 8 0s4.5 3.5 6.5 0 4.5-3.5 6.5 0v4.5c-2-3.5-4.5-3.5-6.5 0s-4.5 3.5-6.5 0-4.5-3.5-8 0zM1.5 15.5c3.5-3.5 6-3.5 8 0s4.5 3.5 6.5 0 4.5-3.5 6.5 0V20c-2-3.5-4.5-3.5-6.5 0s-4.5 3.5-6.5 0-4.5-3.5-8 0z"/>',
+  p:'<path d="M11 23V6h2v17z"/><circle cx="7.5" cy="8" r="3"/><circle cx="16.5" cy="10" r="3"/><circle cx="7.5" cy="14" r="3"/><circle cx="16.5" cy="16" r="3"/><circle cx="12" cy="3.5" r="2.8"/>'
+};
+const TICON = {
+  60:'<path d="M3 17.5l1.4-10 4.6 4 3-7.5 3 7.5 4.6-4 1.4 10z"/><rect x="3" y="18.8" width="18" height="2.8" rx="1"/>',
+  61:'<path d="M4.5 17.5L3 9l4.2 3.2L9.5 6 12 10l2.5-4 2.3 6.2L21 9l-1.5 8.5z"/><circle cx="3" cy="7.6" r="1.7"/><circle cx="9.5" cy="4.4" r="1.7"/><circle cx="14.5" cy="4.4" r="1.7"/><circle cx="21" cy="7.6" r="1.7"/><rect x="4.5" y="18.8" width="15" height="2.8" rx="1"/>',
+  62:'<path d="M7 22l1.2-6.5C6 14.4 5.2 12.3 6 10.3l5-6.8 2 2.3 4 .9 3.2 4.3-2 2.1-3-1-.9 3.2L16.5 22z"/>',
+  63:'<path d="M12 1.8l8.5 3.2v6.2c0 6.3-3.7 9.9-8.5 11.3-4.8-1.4-8.5-5-8.5-11.3V5z"/>',
+  64:'<path d="M3 7.5h12a3 3 0 1 0-3-3M3 12.5h18M3 17.5h11a3 3 0 1 1-3 3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>',
+  65:'<ellipse cx="12" cy="19.5" rx="10" ry="3.2"/><path d="M7.5 17.5V7M12 17.5V4M16.5 17.5V9" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><ellipse cx="12" cy="5" rx="1.8" ry="3.2"/>',
+  66:'<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="12" r="3.8"/>',
+  67:'<path d="M4.5 8.5h12.5l-3.5-3.5M19.5 15.5H7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  68:'<path d="M12 1.2l2.4 4.2V15H9.6V5.4z"/><rect x="6.5" y="15" width="11" height="2.4" rx="1"/><rect x="10.7" y="17.2" width="2.6" height="5.3" rx=".8"/>',
+  69:'<path d="M12 2.5a9.5 9.5 0 1 0 0 19z"/><path d="M12 2.5a9.5 9.5 0 1 1 0 19" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 9.5h3M15.5 15c1 .8 2 .8 3 0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+};
+const TSHORT = {60:'King', 61:'Queen', 62:'Riders 8', 63:'Shield 1–3', 64:'Mist', 65:'Bog', 66:'Scout', 67:'Regroup', 68:'Ambush', 69:'Turncoat'};
+document.getElementById('defs').innerHTML =
+  Object.entries(SIGIL).map(([k, v]) => `<symbol id="cl-${k}" viewBox="0 0 24 24"><g fill="currentColor">${v}</g></symbol>`).join('') +
+  Object.entries(TICON).map(([k, v]) => `<symbol id="tc-${k}" viewBox="0 0 24 24"><g fill="currentColor">${v}</g></symbol>`).join('') +
+  `<symbol id="cairn" viewBox="0 0 34 30"><ellipse cx="17" cy="25.5" rx="15.5" ry="4.2" fill="#5b625d"/><ellipse cx="16" cy="19" rx="11.5" ry="4.4" fill="#858c87"/><ellipse cx="18" cy="12.8" rx="8" ry="3.6" fill="#a2a8a3"/><ellipse cx="16.5" cy="7.2" rx="5" ry="3" fill="#c3c8c4"/><path d="M8 18c3 1.5 9 1.5 13 0M12 12.5c2.5 1 6 1 9 0" stroke="#4b524d" stroke-width=".8" fill="none"/></symbol>`;
+const sig = (cl, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="#cl-${cl}"/></svg>`;
+const ticon = (c, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="#tc-${c}"/></svg>`;
+const RAVEN = `<svg class="owl" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#2a3a37"/><circle cx="32" cy="32" r="28" fill="none" stroke="#e2b33c" stroke-width="2"/><path d="M14 46c4-16 12-26 24-26 7 0 12 4 13 10l9 3-9 3c-2 9-10 14-21 14-6 0-12-1-16-4z" fill="#141a1a"/><path d="M51 30l10 3-10 3z" fill="#5c5040"/><circle cx="43" cy="29" r="3.4" fill="#f6d77e"/><circle cx="43.6" cy="29" r="1.6" fill="#141a1a"/><path d="M22 42c6 2 13 1 18-3" stroke="#3b4a48" stroke-width="2" fill="none"/></svg>`;
+
+// ---------- card faces & text ----------
+function cardFace(c, o = {}){
+  const k = o.k === false ? '' : `data-k="c${c}"`;
+  if (c == null || c === 'back') return `<div class="card back ${o.t ? 't' : ''} ${o.cls || ''}" aria-hidden="true"></div>`;
+  if (isWar(c)){ const cl = clanOf(c);
+    return `<button class="card c-${cl} ${o.cls || ''}" ${k} ${o.attrs || ''} aria-label="${cname(c)}"><div class="cb"><b>${valOf(c)}</b>${sig(cl)}</div><div class="cs" style="color:var(--cc)">${sig(cl)}</div></button>`; }
+  return `<button class="card tac ${o.cls || ''}" ${k} ${o.attrs || ''} aria-label="${TAC[c].n}"><div class="cb">${ticon(c)}</div><div class="cs">${ticon(c)}<span class="tn">${TSHORT[c]}</span></div></button>`;
+}
+const chipCard = c => isWar(c) ? `<span class="rc c-${clanOf(c)}"><i class="sw"></i>${cname(c)}</span>` : `<span class="rc">${ticon(c, 'ic')}${TAC[c].n}</span>`;
+function cardText(c){
+  if (isWar(c)) return [`A <b>${CLAN[clanOf(c)]}</b> warrior of strength <b>${valOf(c)}</b>.`, 'Send it to your side of a cairn. Three cards there make a formation; the stronger formation claims the cairn.'];
+  const t = TAC[c], kind = {leader:'Leader tactic', morale:'Wild warrior tactic', env:'Weather tactic', guile:'Trick tactic'}[t.k];
+  const out = [`<b>${kind}.</b> ${t.d}`];
+  if (t.k !== 'guile' && t.k !== 'env') out.push('Played to your side of a cairn like a warrior, and takes up one of its places.');
+  if (t.k === 'guile') out.push('It goes to the discard pile once used. It counts as your card play for the turn.');
+  out.push('Tactics limit: you can never have played more than one tactic more than your rival.');
+  return out;
+}
+
+// ---------- perspective ----------
+const actorNow = () => S ? E.actor(S) : null;
+const isNet = () => !!(G && G.role !== 'local');
+const watching = () => !!(isNet() && G.oneSeat && G.oneSeat !== G.mySeat);
+function viewSeat(){ if (!S) return 'A'; if (isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if (prefs.flip){ const a = actorNow(); if (a) return a; return ui.lastActor || G.mySeat || 'A'; } return (G && G.mySeat) || 'A'; }
+function canAct(){ const a = actorNow(); if (!a || !G) return false; if (G.role === 'local') return true; if (!G.mySeat) return false; if (G.oneSeat) return G.oneSeat === G.mySeat; return a === G.mySeat; }
+const nm = w => esc(S.names[w]);
+const modeLabel = () => !G ? '' : G.role === 'local' ? 'one phone' : watching() ? 'watching live' : G.oneSeat ? 'one phone (both sides)' : 'two phones';
+// Can this viewer see that player's hand?
+function seesHand(who){ if (!G || !S) return false; if (S.phase === 'over') return true; if (G.role === 'local' || (G.oneSeat && G.oneSeat === G.mySeat)) return viewSeat() === who && !ui.gate; return G.mySeat === who; }
+const held = w => S.flags.filter(F => F.claimed === w).length;
+const fname = f => 'cairn ' + (f + 1);
+
+// ---------- coach ----------
+// Score each legal play for `who` (only cards they hold). Simulates the move to see claims and wins.
+function suggestions(who){
+  if (!S || S.phase !== 'play' || S.turn !== who) return [];
+  const L = E.legal(S), av = E.unseen(S), o = E.opp(who), out = [];
+  const heldBefore = held(who);
+  for (const m of L){
+    let N; try { N = E.apply(S, m); } catch (e){ continue; }
+    const gained = N.flags.filter((F, f) => F.claimed === who && S.flags[f].claimed !== who).map((F, f) => f).length;
+    const gainedF = N.flags.map((F, f) => F.claimed === who && S.flags[f].claimed !== who ? f : -1).filter(f => f >= 0);
+    let score = gained * 60, why = [];
+    if (N.phase === 'over' && N.winner && N.winner.who === who){ score += 1000; why.push('wins the game!'); }
+    else if (gainedF.length) why.push('claims ' + gainedF.map(fname).join(' and '));
+    if (m.type === 'play' && (isWar(m.c) || ['leader','morale'].includes(TAC[m.c].k))){
+      const F = S.flags[m.f], cap = E.capOf(F), fog = E.fogOf(F), avl = av.filter(x => x !== m.c);
+      const after = E.best(F[who].concat([m.c]), cap, fog, avl), oppP = E.best(F[o], cap, fog, avl), done = F[who].length + 1 === cap;
+      if (after.r < 0){ score -= 80; why.push('leaves no way to finish there'); }
+      else {
+        score += after.r * 9 + after.s * .5;
+        const vsO = E.cmp(after, oppP);
+        if (vsO < 0 && F[o].length){ score -= 14; why.push(`${nm(o)} can still beat it there`); }
+        if (!gainedF.length) why.push((done ? 'completes ' : 'aims for ') + (fog ? 'a total of ' + after.s : 'a ' + FORM[after.r] + ' of ' + after.s));
+        if (F[who].length === 0 && F[o].length === 0) score -= 2;           // opening a fresh cairn is fine but not urgent
+        if (F[o].length === cap && vsO > 0) score += 8;
+      }
+      if (!isWar(m.c)) score -= 6;                                           // keep tactics for when they matter
+    } else if (m.type === 'play'){ score += gained ? 0 : -20; if (!gained) why.push('changes the rules at ' + fname(m.f)); }
+    else if (m.type === 'pass') score -= 50;
+    else { score += gained ? 5 : -25; if (!why.length) why.push('a tactic that changes this cairn'); }
+    if (N.phase !== 'over'){ // danger: does the move hand the rival a claim next turn? cheap look: rival claims available right after
+      const threats = N.flags.filter((F, f) => !F.claimed && E.claimCheck(N, f, o).ok).length - S.flags.filter((F, f) => !F.claimed && E.claimCheck(S, f, o).ok).length;
+      if (threats > 0){ score -= 25 * threats; why.push(`opens a claim for ${nm(o)}`); }
+    }
+    out.push({m, score, why});
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+function sugLabel(s){
+  const m = s.m;
+  if (m.type === 'play') return `${esc(cname(m.c))} to ${fname(m.f)}`;
+  if (m.type === 'regroup') return `Regroup ${esc(cname(m.t))} ${m.f === 'z' ? 'off the field' : 'to ' + fname(m.f)}`;
+  if (m.type === 'ambush') return `Ambush ${esc(cname(m.t))}`;
+  if (m.type === 'turncoat') return `Turncoat ${esc(cname(m.t))} to ${fname(m.f)}`;
+  if (m.type === 'scout') return 'Play Scout';
+  return 'Pass';
+}
+function threatLine(w){       // one more claim wins for w?
+  const own = S.flags.map(F => F.claimed === w), n = own.filter(Boolean).length, spots = [];
+  S.flags.forEach((F, f) => { if (F.claimed) return; const t = own.slice(); t[f] = true; let three = false; for (let i = 0; i + 2 < 9; i++) if (t[i] && t[i + 1] && t[i + 2]) three = true; if (three || n + 1 >= 5) spots.push(f); });
+  return spots;
+}
+function coachContent(){
+  if (!S) return null;
+  const a = actorNow(), mine = canAct(), o = a ? E.opp(a) : null;
+  if (S.phase === 'over') return {t:'Battle over', p:'Tap Scores in the bar below for the summary, or start a rematch from the menu. Tap any cairn to see how it was won.'};
+  if (!mine) return {t:`${nm(a)} is thinking`, p: watching() ? 'You’re watching live. Tap any cairn to see who leads there.' : 'Tap any cairn to see who leads there, or any card to read it.'};
+  const warn = [];
+  const sp = threatLine(o); if (sp.length) warn.push(`${nm(o)} wins by claiming ${sp.map(fname).slice(0, 4).join(', ')}${sp.length > 4 ? '…' : ''}.`);
+  const mySp = threatLine(a); if (mySp.length) warn.push(`<b>You</b> win by claiming ${mySp.map(fname).slice(0, 4).join(', ')}${mySp.length > 4 ? '…' : ''}.`);
+  if (S.phase === 'draw') return {t:'Draw a card', p:'Take a <b>warrior</b> (the backbone of every formation) or a <b>tactic</b> (powerful, but you may only ever play one more tactic than your rival). You keep 7 cards.'};
+  if (S.phase === 'scout') return {t:`Scout: draw ${S.scoutDraws} more`, p:'Pick decks one card at a time. Afterwards you put 2 cards back on top of their decks, so you can bury something your rival would like.'};
+  if (S.phase === 'scoutret') return {t:`Put back ${S.scoutRet} card${S.scoutRet > 1 ? 's' : ''}`, p:'Tap a card in your hand, then Put back. It goes face-down on top of its own deck: the next draw from that deck takes it.'};
+  const intro = S.turnNo <= 2 && !prefs.seen.intro2 ? 'Tap a card in your hand, then a glowing spot on your side of a cairn. Aim for three of a kind in strength, one clan, or a run: the best is one clan in a run.'
+    : E.canPass(S) ? 'No warrior of yours fits anywhere. You can still play a tactic, or pass.' : '';
+  if (S.turnNo >= 3 && !prefs.seen.intro2){ prefs.seen.intro2 = 1; savePrefs(); }
+  const sg = prefs.coach ? suggestions(a).slice(0, S.turnNo <= 2 ? 2 : 1).filter(s => s.score > -60) : [];
+  ui.sugs = sg;
+  return {t:`${nm(a)}, your move`, p:[intro, ...warn.map(w => `<span class="warn">${w}</span>`)].filter(Boolean).join(' '), sg};
+}
+
+// ---------- selection helpers ----------
+const selCard = () => (ui.sel != null && S && S.hand[S.turn].includes(ui.sel)) ? ui.sel : null;
+const selKind = () => { const c = selCard(); return c == null ? null : isWar(c) ? 'war' : TAC[c].k; };
+function zoneTargets(){            // flags where tapping my zone does something now
+  const c = selCard(); if (c == null || !canAct() || S.phase !== 'play') return [];
+  const k = selKind(), who = S.turn;
+  if (k === 'war' || k === 'leader' || k === 'morale' || k === 'env') return E.placeTargets(S, who, c);
+  if ((c === T.REGROUP || c === T.TURNCOAT) && ui.gsel != null){
+    const at = E.findCard(S, ui.gsel); if (!at) return [];
+    return E.legal(S).filter(m => m.type === (c === T.REGROUP ? 'regroup' : 'turncoat') && m.t === ui.gsel && m.f !== 'z').map(m => m.f);
+  }
+  return [];
+}
+function pickable(){                // board cards that can be picked for the selected trick
+  const c = selCard(); if (c == null || !canAct() || S.phase !== 'play' || !E.guileOK(S, S.turn, c)) return new Set();
+  const L = E.legal(S);
+  if (c === T.REGROUP && ui.gsel == null) return new Set(L.filter(m => m.type === 'regroup').map(m => m.t));
+  if (c === T.AMBUSH) return new Set(L.filter(m => m.type === 'ambush').map(m => m.t));
+  if (c === T.TURNCOAT && ui.gsel == null) return new Set(L.filter(m => m.type === 'turncoat').map(m => m.t));
+  return new Set();
+}
+
+// ---------- rendering ----------
+function render(prev){
+  const app = $('#app');
+  if (!S || ui.home){ app.innerHTML = homeHTML(); renderLayer(); return; }
+  ui.rects = prev && prev.id === S.id ? captureRects() : null;
+  const vs = viewSeat(), os = E.opp(vs);
+  const top = `<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
+    <h1>Nine Cairns<small>${S.phase === 'over' ? 'Battle over' : 'Turn ' + S.turnNo} · ${modeLabel()}</small></h1>
+    ${syncHTML()}<button class="iconbtn" data-act="rules" aria-label="Rules">${ic('book')}</button></header><div class="knot"></div>`;
+  app.innerHTML = top + bannersHTML() + bandHTML(os, false) + coachHTML() + fieldHTML(vs) + bandHTML(vs, true) + selbarHTML() + handHTML(vs) + decksHTML() + '<div class="knot" style="margin-top:14px"></div>';
+  renderLayer();
+  runFx(prev);
+}
+function syncHTML(){ return `<span class="syncw">${syncBtn()}${quickHTML()}</span>`; }
+function quickHTML(){
+  if (!isNet() || !G.net.sound) return '';
+  const on = SND.started;
+  return `<button class="iconbtn qrs ${SND.sending ? 'busy' : ''}" data-act="${on ? 'qresend' : 'soundon'}" aria-label="${on ? 'Resend last move by sound' : 'Turn sound on'}">${ic(on ? 'again' : 'sound')}</button>`;
+}
+function syncBtn(){
+  if (!G || G.role === 'local') return `<button class="sync" data-act="link"><i class="dot"></i>One phone</button>`;
+  const parts = []; let cls = '';
+  if (G.net.internet){ const st = NET.status; parts.push(st === 'online' ? 'Online' : st === 'connecting' ? 'Connecting' : st === 'off' ? 'Online off' : 'Reconnecting'); cls = st === 'online' ? 'on' : 'warn'; }
+  if (G.net.sound){ parts.push(SND.started ? 'Sound' : 'Sound off'); if (SND.started && !cls) cls = 'on'; if (!SND.started) cls = 'warn'; }
+  if (!parts.length){ parts.push('Not linked'); cls = 'warn'; }
+  if (G.warn) cls = 'warn';
+  return `<button class="sync" data-act="link"><i class="dot ${cls}"></i>${parts.join(' + ')}</button>`;
+}
+function bannersHTML(){
+  const bar = (txt, act, label, cls = '') => `<div class="bar2 ${cls}"><div>${txt}</div>${act ? `<button class="pill" data-act="${act}">${label}</button>` : ''}</div>`;
+  let h = '';
+  if (isNet() && G.role === 'host' && !G.joined && S.phase !== 'over') h += bar(`Code <span class="code">${G.gid}</span> · waiting for the other phone to join`, 'link', 'How');
+  if (G.warn) h += bar(`<b>Out of step.</b> ${esc(G.warn)}`, 'resend', 'Resend', 'bad');
+  if (isNet() && G.net.sound && !SND.started) h += bar('Sound is off', 'soundon', 'Turn on');
+  return h;
+}
+function bandHTML(who, isMe){
+  const act = actorNow() === who, hand = S.hand[who], nt = hand.filter(c => !isWar(c)).length, nw = hand.length - nt;
+  const backs = isMe && seesHand(who) ? '' : `<button class="backs" data-act="handinfo" data-who="${who}" aria-label="${nm(who)} holds ${nw} warriors and ${nt} tactics">${hand.map(c => `<i class="${isWar(c) ? '' : 't'}"></i>`).sort().join('')}</button>`;
+  return `<section class="band ${act ? 'active' : ''}" id="band-${who}" style="--pc:var(--${who})" data-act="band" data-who="${who}">
+    <span class="pname">${nm(who)}</span>${act ? `<span class="turnpip">${S.phase === 'play' ? 'turn' : S.phase === 'draw' ? 'drawing' : 'scouting'}</span>` : ''}
+    ${backs}<span class="stat" title="Tactics played">${ic('tac')}${S.tplayed[who]}</span><span class="stat" id="held-${who}" title="Cairns claimed" style="color:var(--${who})">${ic('flag')}${held(who)}</span></section>`;
+}
+function coachHTML(){
+  if (!prefs.coach) return '';
+  const c = coachContent(); if (!c) return '';
+  const sg = (c.sg || []).map((s, k) => `<button class="sug" data-act="sug" data-k="${k}"><b>Try: ${sugLabel(s)}</b>${s.why.length ? ' — ' + esc(s.why.slice(0, 2).join('; ')) : ''}</button>`).join('');
+  return `<section class="coach" aria-live="polite">${RAVEN}<div><h3 class="sc">${c.t}</h3>${c.p ? `<p>${c.p}</p>` : ''}${sg}</div><button class="x" data-act="coachoff" aria-label="Hide coach">hide</button></section>`;
+}
+function fieldHTML(vs){
+  const os = E.opp(vs), zt = new Set(zoneTargets()), pk = pickable(), k = selKind(), mine = canAct();
+  const bog = S.flags.some(F => E.hasEnv(F, T.BOG));
+  const claimable = mine && S.phase === 'play' ? new Set(S.flags.map((F, f) => !F.claimed && E.claimCheck(S, f, S.turn).ok ? f : -1).filter(f => f >= 0)) : new Set();
+  let top = '', mid = '', bot = '';
+  S.flags.forEach((F, f) => {
+    const card = (c, i, upper) => { const cls = [pk.has(c) ? 'pick' : '', ui.gsel === c ? 'gsel' : ''].join(' ');
+      const pos = upper ? `bottom:calc(${i} * var(--off));z-index:${10 - i}` : `top:calc(${i} * var(--off));z-index:${i + 1}`;
+      return `<div class="mc" style="${pos}">${cardFace(c, {cls, attrs:`data-act="bcard" data-c="${c}"`})}</div>`; };
+    const zc = (w) => { const can = w === S.turn && zt.has(f) && (k !== 'env'); return `zone ${can ? 'can' : ''} ${F.claimed && F.claimed !== w ? 'dead' : ''}`; };
+    top += `<div class="${zc(os)}" data-act="zone" data-f="${f}" data-w="${os}" aria-label="${nm(os)} at ${fname(f)}">${F[os].map((c, i) => card(c, i, true)).join('')}</div>`;
+    bot += `<div class="${zc(vs)}" data-act="zone" data-f="${f}" data-w="${vs}" aria-label="${nm(vs)} at ${fname(f)}">${F[vs].map((c, i) => card(c, i, false)).join('')}</div>`;
+    const envs = F.env.map(e => `<button data-act="bcard" data-c="${e.c}" class="${pk.has(e.c) ? 'pickenv' : ''}" aria-label="${TAC[e.c].n} by ${nm(e.owner)}" style="${pk.has(e.c) ? 'outline:2px solid #ff9f6b;border-radius:50%' : ''}">${ticon(e.c)}</button>`).join('');
+    const canStone = (k === 'env' && zt.has(f)) || (['war','leader','morale'].includes(k) && zt.has(f));
+    mid += `<div class="cairn ${F.claimed ? 'cl-' + F.claimed : ''} ${canStone ? 'can' : ''} ${claimable.has(f) ? 'claimable' : ''} ${ui.hint === f ? 'can' : ''}" data-k="f${f}" data-act="cairn" data-f="${f}" role="button" aria-label="${fname(f)}${F.claimed ? ', claimed by ' + nm(F.claimed) : ''}" ${F.claimed ? `style="--pc:var(--${F.claimed})"` : ''}>
+      <svg class="st" viewBox="0 0 34 30"><use href="#cairn"/></svg><span class="no">${f + 1}</span>${envs ? `<span class="env">${envs}</span>` : ''}${F.claimed ? `<span class="flagb">${nm(F.claimed).slice(0, 6)}</span>` : ''}</div>`;
+  });
+  const dirs = vs === 'A' ? '--dirA:1;--dirB:-1' : '--dirA:-1;--dirB:1';
+  return `<div class="fieldwrap"><div class="field ${bog ? 'bog' : ''}" style="${dirs}">${top}${mid}${bot}</div></div>`;
+}
+function selbarHTML(){
+  if (!canAct() || S.phase === 'over') return '';
+  const c = selCard(), who = S.turn;
+  if (S.phase === 'scoutret'){ const r = ui.ret != null && S.hand[who].includes(ui.ret) ? ui.ret : null;
+    return `<div class="selbar"><div>${r != null ? `Put <b>${esc(cname(r))}</b> back on top of the ${isWar(r) ? 'warrior' : 'tactics'} deck?` : `Tap a card to put back (${S.scoutRet} to go).`}</div>${r != null ? `<button class="pill go" data-act="doret">Put back</button>` : ''}</div>`; }
+  if (S.phase !== 'play' || c == null) return '';
+  const k = selKind(), info = `<button class="pill ghost" data-act="cinfo" data-c="${c}">Info</button>`, cancel = `<button class="pill ghost" data-act="clearsel">Cancel</button>`;
+  if (!E.playable(S, who, c)){
+    const why = !isWar(c) && !E.canTactic(S, who) ? `You’ve played ${S.tplayed[who]} tactic${S.tplayed[who] === 1 ? '' : 's'} and ${nm(E.opp(who))} ${S.tplayed[E.opp(who)]}. You may only ever be one ahead, so wait until they play one.`
+      : TAC[c] && TAC[c].k === 'leader' && S.leader[who] ? 'You already played a leader. Each player gets only one per game.'
+      : c === T.REGROUP ? 'You have no card on an unclaimed cairn to move.' : c === T.AMBUSH ? 'Your rival has no card on an unclaimed cairn.' : c === T.TURNCOAT ? 'There’s no enemy warrior to take, or no room on your side.' : c === T.SCOUT ? 'Both decks are empty.' : 'Every one of your spots is full or claimed.';
+    return `<div class="selbar"><div><b>${esc(cname(c))}</b> can’t be played now. ${why}</div>${info}${cancel}</div>`;
+  }
+  let txt = '';
+  if (k === 'war' || k === 'leader' || k === 'morale') txt = `Send <b>${esc(cname(c))}</b>: tap a glowing spot on your side.`;
+  else if (k === 'env') txt = `Cast <b>${TAC[c].n}</b>: tap any unclaimed cairn.`;
+  else if (c === T.SCOUT) return `<div class="selbar"><div><b>Scout:</b> draw 3, then put 2 back.</div><button class="pill go" data-act="scout">Play Scout</button>${info}${cancel}</div>`;
+  else if (c === T.REGROUP) { if (ui.gsel == null) txt = '<b>Regroup:</b> tap one of your glowing cards (or your weather on a cairn).';
+    else return `<div class="selbar"><div>Move <b>${esc(cname(ui.gsel))}</b>: tap a glowing spot, or discard it.</div><button class="pill" data-act="regdisc">Discard it</button>${cancel}</div>`; }
+  else if (c === T.AMBUSH) txt = '<b>Ambush:</b> tap the enemy card to discard.';
+  else if (c === T.TURNCOAT) txt = ui.gsel == null ? '<b>Turncoat:</b> tap an enemy warrior to win over.' : `Place <b>${esc(cname(ui.gsel))}</b>: tap a glowing spot on your side.`;
+  return `<div class="selbar"><div>${txt}</div>${info}${cancel}</div>`;
+}
+function handHTML(vs){
+  const hand = S.hand[vs], see = seesHand(vs), mine = canAct() && S.turn === vs;
+  const cells = [];
+  for (let i = 0; i < 7; i++){
+    const c = hand[i];
+    if (c == null){ cells.push('<div class="slot"></div>'); continue; }
+    if (!see){ cells.push(`<div>${cardFace('back', {t:!isWar(c)})}</div>`); continue; }
+    const cls = [ui.sel === c || ui.ret === c ? 'sel' : '', mine && S.phase === 'play' && !E.playable(S, vs, c) ? 'no' : ''].join(' ');
+    cells.push(`<div>${cardFace(c, {cls, attrs:`data-act="hcard" data-c="${c}"`})}</div>`);
+  }
+  if (hand.length > 7) for (let i = 7; i < hand.length; i++) cells.push(`<div>${see ? cardFace(hand[i], {cls:ui.ret === hand[i] ? 'sel' : '', attrs:`data-act="hcard" data-c="${hand[i]}"`}) : cardFace('back', {t:!isWar(hand[i])})}</div>`);
+  const cols = Math.max(7, hand.length);
+  return `<div class="handhead"><h2 class="sc">${see ? (S.phase === 'over' ? nm(vs) + '’s hand' : 'Your hand') : nm(vs) + '’s hand'}</h2><span class="mini">${hand.length} card${hand.length === 1 ? '' : 's'}${see ? '' : ' · hidden'}</span></div>
+   <div class="hand" id="hand" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cells.join('')}</div>`;
+}
+function decksHTML(){
+  const drawing = canAct() && (S.phase === 'draw' || S.phase === 'scout');
+  const d = (id, n, lbl, t) => `<button class="deck ${drawing && n ? 'can' : ''}" id="deck-${id}" data-act="deck" data-d="${id}" ${drawing && !n ? 'disabled' : ''}>${n ? cardFace('back', {t}) : '<div class="card" style="opacity:.2;box-shadow:inset 0 0 0 1px #fff"></div>'}<span><b>${n}</b>${lbl}</span></button>`;
+  return `<div class="decks">${d('t', S.deck.length, 'warriors', false)}${d('x', S.tdeck.length, 'tactics', true)}<button class="deck" data-act="discards"><div class="card" style="background:#2c2638;box-shadow:inset 0 0 0 1px #8f7ab3"></div><span><b>${S.disc.length}</b>discarded</span></button></div>`;
+}
+function homeHTML(){
+  const stones = [0,1,2,3,4,5,6,7,8].map(i => `<use href="#cairn" x="${18 + i * 45}" y="${112 + (i % 2) * 6}" width="40" height="36"/>`).join('');
+  const hero = `<svg class="hero" viewBox="0 0 440 210" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3a37"/><stop offset=".7" stop-color="#5a5a48"/><stop offset="1" stop-color="#a67c3d"/></linearGradient></defs>
+   <rect x="4" y="4" width="432" height="202" rx="20" fill="url(#sky)" stroke="#e2b33c" stroke-width="2.5"/>
+   <path d="M4 120 L70 70 L120 100 L190 50 L260 95 L330 60 L436 115 V206 H4z" fill="#3c4a3f"/><path d="M4 150 L90 118 L170 140 L260 112 L350 136 L436 120 V206 H4z" fill="#2d3a31"/>
+   <circle cx="360" cy="48" r="18" fill="#f6d77e" opacity=".85"/>${stones}
+   <g transform="translate(70 160)"><rect x="0" y="0" width="34" height="46" rx="5" fill="#f4ead2"/><rect width="34" height="15" rx="5" fill="#c8402e"/><text x="5" y="12" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">9</text></g>
+   <g transform="translate(110 156) rotate(6)"><rect x="0" y="0" width="34" height="46" rx="5" fill="#f4ead2"/><rect width="34" height="15" rx="5" fill="#2f6db0"/><text x="5" y="12" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">7</text></g>
+   <g transform="translate(300 158) rotate(-5)"><rect x="0" y="0" width="34" height="46" rx="5" fill="#f4ead2"/><rect width="34" height="15" rx="5" fill="#3f8f4a"/><text x="5" y="12" font-size="12" font-weight="800" fill="#fff" font-family="sans-serif">8</text></g>
+   <g transform="translate(340 160) rotate(4)"><rect x="0" y="0" width="34" height="46" rx="5" fill="#3b3348"/><rect width="34" height="15" rx="5" fill="#5b4a78"/></g></svg>`;
+  const list = Object.values(games).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const snd = SND.available();
+  return `<div class="home"><div class="knot"></div>${hero}<h1>Nine Cairns</h1><p class="tag2">Six clans, nine cairns, two chiefs. Build the stronger war-bands and hold the line.</p>
+   <div class="panel"><label for="myname" style="margin-top:0">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
+    <div class="grid2"><button class="btn main" data-act="hostnet">Host online</button><button class="btn main" data-act="joinnet">Join online</button>
+     ${snd ? '<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>' : ''}</div>
+    ${ui.joinBox ? `<div class="joinbox"><label for="jcode">Game code from the other phone</label><div style="display:flex;gap:8px"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q"><button class="btn gold" data-act="joingo" style="flex:none">Join</button></div></div>` : ''}
+    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone</button><button class="btn alt" data-act="alerts" id="homealerts"><span>${ic('bell')} Turn alerts: ${prefs.alerts ? 'on' : 'off'}</span><small>${prefs.alerts ? 'ntfy push when it’s your turn, in every two-phone game' : 'Get an ntfy push when it’s your turn'}</small></button></div>
+    <details class="adv"><summary>Options</summary>
+     <label>When hosting, I play as</label><div class="seg"><button data-act="hseat" data-s="A" class="${ui.hseat === 'A' ? 'on' : ''}">Player 1 (first)</button><button data-act="hseat" data-s="B" class="${ui.hseat === 'B' ? 'on' : ''}">Player 2</button></div>
+     <label for="name2">Other player’s name (one phone)</label><input type="text" id="name2" maxlength="8" value="${esc(LS.get('name2', 'Player 2'))}" autocomplete="off">
+    </details>
+    <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:#6e4400;min-height:40px">How to play</button> · <button data-act="rules" style="text-decoration:underline;color:#6e4400;min-height:40px">Rules</button></p></div>
+   ${list.length ? `<div class="panel" style="margin-top:14px"><h3 class="sc" style="margin-top:0">Your games</h3>${list.map(g => `<div class="grow"><div class="gi"><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span>${esc(g.sum || '')}</span><span class="sub">${g.role === 'local' ? 'One phone' : (g.net.internet ? 'Online' : '') + (g.net.internet && g.net.sound ? ' + ' : '') + (g.net.sound ? 'Sound' : '') + (!g.net.internet && !g.net.sound ? 'Not linked' : '')} · code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">✕</button></div>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+// ---------- overlays (modal layer) ----------
+function renderLayer(){
+  const L = $('#layer'); let h = '';
+  if (S && !ui.home){
+    h += turnbarHTML();
+    if (S.phase === 'over' && ui.overSeen !== S.v) h += overHTML();
+    else if (isNet() && !G.mySeat) h += waitJoinHTML();
+    else if (ui.gate) h += `<div class="gate"><div>${ui.recap && prefs.recap ? recapHTML(ui.recap, true) : ''}${RAVEN.replace('class="owl"', 'style="width:90px;height:90px"')}<h2>Pass to ${nm(ui.gate)}</h2><p style="color:var(--dim)">It’s ${nm(ui.gate)}’s turn. No peeking at their hand!</p><button class="btn gold" data-act="gateok" style="margin:16px auto 0;min-width:220px">I’m ${nm(ui.gate)}, let’s go</button></div></div>`;
+  }
+  if (ui.sheet) h += sheetHTML();
+  if (ui.invite && !ui.home) h += `<div class="toast" style="bottom:150px"><div class="tx"><div><b>New game invite</b><div>${esc(ui.invite.name)} started a new game (code <span class="code">${ui.invite.gid}</span>).</div></div></div><div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn gold" data-act="invjoin">Join it</button><button class="btn alt" data-act="invno">Not now</button></div></div>`;
+  if (ui.recap && prefs.recap && !ui.gate && !ui.sheet && S && !ui.home && !(S.phase === 'over' && ui.overSeen !== S.v)) h += recapHTML(ui.recap, false);
+  if (ui.toastQ.length) h += `<div class="toast" role="status"><div class="tx">${RAVEN.replace('class="owl"', 'style="width:34px;height:34px;flex:none"')}<div><b>${ui.toastQ[0].t}</b><div>${ui.toastQ[0].p}</div></div><button class="pill" data-act="toastok">Got it</button></div></div>`;
+  L.innerHTML = h;
+}
+function turnbarHTML(){
+  const a = actorNow(), mine = canAct();
+  let msg = '', small = '', btn = '';
+  if (S.phase === 'over'){ const w = S.winner; msg = w.who === 'tie' ? 'A draw' : `${nm(w.who)} wins`; small = w.how === 'five' ? 'Five cairns held' : w.how === 'three' ? 'Three cairns in a row' : 'Most cairns when nobody could move'; btn = `<button class="pill" data-act="showover">Scores</button>`; }
+  else if (watching()){ msg = 'Watching live'; small = `${nm(G.oneSeat)}’s phone is playing both sides`; }
+  else if (!mine){ msg = `Waiting for ${nm(a)}`; small = isNet() ? 'Their move appears here as soon as it arrives' : ''; }
+  else if (S.phase === 'draw' || S.phase === 'scout'){ msg = S.phase === 'draw' ? 'Draw a card' : `Scout: draw ${S.scoutDraws}`; small = 'Warrior or tactic?';
+    btn = `${S.deck.length ? `<button class="pill" data-act="draw" data-d="t">Warrior</button>` : ''}${S.tdeck.length ? `<button class="pill" data-act="draw" data-d="x" style="background:#3d3152">Tactic</button>` : ''}`; }
+  else if (S.phase === 'scoutret'){ msg = `Put back ${S.scoutRet}`; small = 'Tap a card in your hand'; if (ui.ret != null) btn = `<button class="pill go" data-act="doret">Put back</button>`; }
+  else if (selCard() != null){ msg = esc(cname(selCard())); small = 'Tap where it goes'; btn = `<button class="pill ghost" data-act="clearsel">Cancel</button>`; }
+  else { msg = `${nm(a)}’s turn`; small = E.canPass(S) ? 'No warrior fits: play a tactic or pass' : 'Pick a card from your hand'; if (E.canPass(S)) btn = `<button class="pill go" data-act="pass">Pass</button>`; }
+  const undo = canUndo() ? `<button class="pill ghost" data-act="undo" aria-label="Take back">${ic('undo')}</button>` : '';
+  return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small ? `<small>${small}</small>` : ''}</div>${undo}<button class="pill ghost" data-act="log">Log</button>${btn}</div></div>`;
+}
+function canUndo(){ return !!(S && E.canUndo(S) && (isNet() ? !!seat() && !watching() : true)); }
+function waitJoinHTML(){
+  return `<div class="scrim center"><div class="sheet"><h2 class="sc">Joining game ${G.gid}…</h2><p>Waiting for the host’s invite. ${G.net.internet ? 'Check the code matches the one on the other phone. If they just started, this takes a moment.' : ''}${G.net.sound ? ' Hold the phones close; ask the host to tap Resend in their Connection menu.' : ''}</p>
+   <p class="sub" id="netst">${G.net.internet ? 'Internet: ' + NET.status : ''}</p>
+   <div class="actions"><button class="btn alt" data-act="link">Connection settings</button><button class="btn alt" data-act="joincancel">Cancel</button></div></div></div>`;
+}
+function bestOnTable(w){ let b = null; S.flags.forEach((F, f) => { if (F[w].length === E.capOf(F)){ const v = E.sideVal(S, f, w); if (!b || E.cmp(v, b) > 0) b = v; } }); return b; }
+function overHTML(){
+  const w = S.winner, row = who => ({held:held(who), tac:S.tplayed[who], war:S.flags.reduce((n, F) => n + F[who].length, 0), best:(b => b ? FORM[b.r] + ' ' + b.s : '—')(bestOnTable(who))});
+  const A = row('A'), B = row('B');
+  const how = w.how === 'five' ? 'holds five cairns' : w.how === 'three' ? `holds three cairns in a row (${S.winner.at != null ? (w.at + 1) + '–' + (w.at + 3) : ''})` : 'holds more cairns when nobody can move';
+  const rows = [['held', 'Cairns claimed'], ['war', 'Cards on the field'], ['tac', 'Tactics played'], ['best', 'Best formation']];
+  return `<div class="scrim center"><div class="sheet"><div class="sx"><button class="close" data-act="closeover" aria-label="Close">✕</button></div><div class="banner"><svg viewBox="0 0 120 80"><use href="#cairn" x="30" y="10" width="60" height="54"/><path d="M60 14V-6" stroke="#2a231a" stroke-width="2"/></svg>
+   <h2 class="sc">${w.who === 'tie' ? 'A draw!' : nm(w.who) + ' wins!'}</h2><p class="sub">${w.who === 'tie' ? 'Both chiefs hold the same number of cairns.' : nm(w.who) + ' ' + how + '.'}</p></div>
+   <table class="score"><tr><th></th><th style="color:#8a6400">${nm('A')}</th><th style="color:#2f6d84">${nm('B')}</th></tr>${rows.map(([k, l]) => `<tr ${k === 'held' ? 'class="tot"' : ''}><td>${l}</td><td ${typeof A[k] === 'number' ? `data-count="${A[k]}"` : ''}>${A[k]}</td><td ${typeof B[k] === 'number' ? `data-count="${B[k]}"` : ''}>${B[k]}</td></tr>`).join('')}</table>
+   <div class="actions"><button class="btn gold" data-act="rematch">Rematch</button><button class="btn alt" data-act="closeover">Look at the field</button></div></div></div>`;
+}
+
+// ---------- sheets ----------
+function sheetHTML(){
+  const s = ui.sheet; let h = '';
+  const X = '<div class="sx"><button class="close" data-act="close" aria-label="Close">✕</button></div>';
+  if (s.k === 'card') h = cardSheet(s.c);
+  else if (s.k === 'cairn') h = cairnSheet(s.f);
+  else if (s.k === 'band') h = bandSheet(s.who);
+  else if (s.k === 'deck') h = deckSheet(s.d);
+  else if (s.k === 'discards') h = `<h2 class="sc">Discard pile</h2><p class="sub">Used tricks and cards knocked off the field. Everyone can see these, so they no longer count when proving a claim.</p><div class="minirow" style="flex-wrap:wrap">${S.disc.map(c => cardFace(c, {k:false, attrs:`data-act="cinfo" data-c="${c}"`})).join('') || '<p>Empty.</p>'}</div>`;
+  else if (s.k === 'menu') h = menuHTML();
+  else if (s.k === 'rules') h = rulesHTML();
+  else if (s.k === 'primer') h = primerHTML(s.n || 0);
+  else if (s.k === 'log') h = `<h2 class="sc">Battle log</h2><div>${S.log.slice().reverse().map(l => `<p style="border-bottom:1px solid #e3d2ab;padding-bottom:6px">${l.w ? '<b>' + nm(l.w) + '</b> ' : ''}${esc(l.t)}</p>`).join('')}</div>`;
+  else if (s.k === 'link') h = linkSheet();
+  else if (s.k === 'listen') h = listenSheet();
+  else if (s.k === 'upgrade') h = upgradeSheet();
+  else if (s.k === 'undo') h = undoSheet();
+  else if (s.k === 'alerts') h = alertsSheet();
+  else if (s.k === 'confirm') h = `<h2 class="sc">${s.title}</h2><div>${s.text}</div><div class="actions"><button class="btn main" data-act="confirmok">${s.ok}</button>${s.noCancel ? '' : '<button class="btn alt" data-act="close">Cancel</button>'}</div>`;
+  const back = s.back ? `<button class="pill ghost" data-act="back" style="margin-bottom:8px">← Back</button>` : '';
+  return `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${X}${back}${h}</div></div>`;
+}
+function cardSheet(c){
+  const at = E.findCard(S, c), who = S.turn, inHand = S.hand[who].includes(c) && seesHand(who);
+  let where = at ? (at.env ? `On ${fname(at.f)}, cast by ${nm(at.w)}` : `${nm(at.w)}’s side of ${fname(at.f)}`) : inHand ? `In ${nm(who)}’s hand` : S.disc.includes(c) ? 'In the discard pile' : '';
+  let extra = '';
+  if (at && !at.env && !isWar(c)){
+    const F = S.flags[at.f], cap = E.capOf(F);
+    if (F[at.w].length === cap){ const v = E.sideVal(S, at.f, at.w); extra = `<div class="box">Right now it makes ${nm(at.w)}’s formation there a <b>${E.fogOf(F) ? 'total' : FORM[v.r]} of ${v.s}</b>. Wild cards always take whatever value and clan suits the formation best.</div>`; }
+    else extra = `<div class="box">It will take whatever value${c === T.RIDERS ? ' (8)' : c === T.SHIELD ? ' (1, 2 or 3)' : ''} and clan suits the formation best once the side is complete.</div>`;
+  }
+  let acts = '';
+  if (inHand && canAct() && S.phase === 'play'){
+    if (E.playable(S, who, c)) acts = c === T.SCOUT ? `<div class="actions"><button class="btn go" data-act="scout">Play Scout</button></div>` : `<div class="actions"><button class="btn go" data-act="selc" data-c="${c}">${isWar(c) || TAC[c].k !== 'guile' ? 'Choose where it goes' : 'Play ' + TAC[c].n}</button></div>`;
+    else acts = `<div class="box bad">Can’t be played right now${!isWar(c) && !E.canTactic(S, who) ? ': you’re already one tactic ahead of your rival.' : TAC[c] && TAC[c].k === 'leader' && S.leader[who] ? ': you already played your one leader.' : '.'}</div>`;
+  }
+  if (S.phase === 'scoutret' && inHand && canAct()) acts = `<div class="actions"><button class="btn go" data-act="retc" data-c="${c}">Put it back on its deck</button></div>`;
+  return `<div class="shead">${cardFace(c, {k:false})}<div><h2 class="sc">${esc(cname(c))}</h2><div class="sub">${where}</div></div></div><ul class="lines">${cardText(c).map(l => `<li>${l}</li>`).join('')}</ul>${extra}${acts}`;
+}
+function fdesc(v, fog){ return v.r < 0 ? 'can’t be completed any more' : fog ? 'total ' + v.s : `${FORM[v.r]} of ${v.s}`; }
+function cairnSheet(f){
+  const F = S.flags[f], cap = E.capOf(F), fog = E.fogOf(F), vs = viewSeat(), os = E.opp(vs);
+  const side = w => { const n = F[w].length, done = n === cap, v = done ? E.best(F[w], cap, fog, []) : E.best(F[w], cap, fog, E.unseen(S));
+    return `<div style="--pc:var(--${w})"><b class="n">${nm(w)}</b> <span class="sub">${n}/${cap}</span><div class="minirow">${F[w].map(c => cardFace(c, {k:false, attrs:`data-act="cinfo" data-c="${c}"`})).join('') || '<span class="sub">No cards yet</span>'}</div>
+      <div style="font-size:14px">${done ? `<b>${fdesc(v, fog)}</b>${F.done[w] ? '' : ''}` : n ? `Best still possible: <b>${fdesc(v, fog)}</b>` : 'Empty'}</div></div>`; };
+  let status = '';
+  if (F.claimed) status = `<div class="box good"><b>Claimed by ${nm(F.claimed)}.</b> This cairn is locked: no more cards can be played, moved or taken here.</div>`;
+  else {
+    const lines = [];
+    for (const w of [vs, os]){ const ck = E.claimCheck(S, f, w);
+      if (ck.ok) lines.push(`<b>${nm(w)} can claim it</b> ${ck.why === 'proof' ? `now: no cards left unseen could ever beat their ${fdesc(ck.mine, fog)}` : ck.why === 'tie-first' ? 'on a tie, because they completed first' : `with ${fdesc(ck.mine, fog)} against ${fdesc(ck.theirs, fog)}`}. It is claimed automatically on ${nm(w)}’s next turn.`);
+      else if (ck.why === 'could-lose') lines.push(`${nm(w)} has ${fdesc(ck.mine, fog)}, but ${nm(E.opp(w))} could still reach ${fdesc(ck.theirs, fog)} with cards not yet seen, so it can’t be claimed yet.`); }
+    if (!lines.length) lines.push('Neither side can claim it yet. A side must be complete to claim.');
+    status = `<div class="box">${lines.map(l => `<p style="margin:4px 0">${l}</p>`).join('')}</div>`;
+  }
+  const env = F.env.map(e => `<div class="box" style="display:flex;gap:10px;align-items:center"><span style="width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#2c2638;color:#cdb8f0">${ticon(e.c, 'ic')}</span><div><b>${TAC[e.c].n}</b> (cast by ${nm(e.owner)}): ${TAC[e.c].d}</div></div>`).join('');
+  return `<h2 class="sc">Cairn ${f + 1}</h2><p class="sub">${cap} cards per side${fog ? ' · Mist: only total strength counts' : ''}. Stronger formation wins; on a tie, whoever completed first.</p>
+   ${env}<div class="sidebox">${side(os)}${side(vs)}</div>${status}
+   <details><summary>How claims work</summary><p>When it’s your turn, every cairn you can win is claimed for you automatically. You can claim when your side is complete and either the other side is complete and weaker, or you can <b>prove</b> it can never beat you: every card that could still help them would have to be one nobody has seen yet (in a deck or either hand), and even the best of those falls short.</p></details>`;
+}
+function bandSheet(who){
+  const hand = S.hand[who], nt = hand.filter(c => !isWar(c)).length, see = seesHand(who);
+  return `<h2 class="sc" style="color:${who === 'A' ? '#8a6400' : '#2f6d84'}">${nm(who)}</h2>
+   <p>Holds <b>${held(who)}</b> cairn${held(who) === 1 ? '' : 's'}: ${S.flags.map((F, f) => F.claimed === who ? f + 1 : null).filter(x => x).join(', ') || 'none yet'}.</p>
+   <p>Hand: <b>${hand.length - nt}</b> warrior${hand.length - nt === 1 ? '' : 's'} and <b>${nt}</b> tactic${nt === 1 ? '' : 's'} (tactics have purple backs, so both chiefs always know how many each holds).</p>
+   ${see ? `<div class="minirow" style="flex-wrap:wrap">${hand.map(c => cardFace(c, {k:false, attrs:`data-act="cinfo" data-c="${c}"`})).join('')}</div>` : ''}
+   <p>Tactics played: <b>${S.tplayed[who]}</b>${S.leader[who] ? ' (leader used)' : ''}. You can never have played more than one tactic more than your rival.</p>`;
+}
+function deckSheet(d){
+  return d === 't' ? `<h2 class="sc">Warrior deck</h2><p><b>${S.deck.length}</b> warriors left. Six clans, strengths 1 to 10, 60 in all.</p><p class="sub">After your card play you draw one card from either deck. When one deck runs out you draw from the other; when both are empty you stop drawing.</p>`
+    : `<h2 class="sc">Tactics deck</h2><p><b>${S.tdeck.length}</b> tactics left of 10.</p><ul class="lines">${Object.keys(TAC).map(c => `<li><b>${TAC[c].n}</b>: ${TAC[c].d}</li>`).join('')}</ul>`;
+}
+function alertsSheet(){
+  const t = 'nca-' + prefs.alertKey;
+  return `<h2 class="sc">Turn alerts</h2><p>Get a phone notification from the free <b>ntfy</b> app when the other phone hands you the turn, even with the game closed. Also when the game ends.</p>
+   <div class="row"><span><b>Alerts on this phone</b><br><small class="sub">Applies to all your two-phone games</small></span><button class="switch ${prefs.alerts ? 'on' : ''}" data-act="talerts" aria-label="Push alerts"></button></div>
+   <h3 class="sc">Set up once</h3><ol class="lines"><li>Install <b>ntfy</b> from the App Store or Google Play.</li><li>In ntfy, tap <b>+</b> and subscribe to this topic on ntfy.sh:<div class="shash" style="margin-top:6px"><b style="font-size:17px;letter-spacing:.04em">${t}</b><button class="pill" data-act="copytopic">Copy</button></div></li><li>Tap <b>Send test alert</b> below to check it arrives.</li></ol>
+   <div class="actions"><a class="btn alt" href="ntfy://ntfy.sh/${t}" style="text-decoration:none">Open in the ntfy app</a><button class="btn main" data-act="testalert">Send test alert</button></div>
+   <p class="sub">The topic is random and private to this phone; anyone who knows it could send you alerts, so only share it through the game. Alerts are sent by the other player’s phone, so it needs internet at that moment (sound-only games included). None are sent in one-phone mode.</p>`;
+}
+function undoSheet(){
+  const back = (S.moved || 0) > 0 ? S.turn : (() => { try { return JSON.parse(S.hist[S.hist.length - 1]).turn; } catch (e){ return S.turn; } })();
+  return `<h2 class="sc">Take back?</h2><p>This rewinds to the start of <b>${nm(back)}’s</b> ${(S.moved || 0) > 0 ? 'current' : 'last'} turn: the card play, any claims it caused, and the draw.</p>
+   <p class="sub">${isNet() ? 'The other phone rewinds too. ' : ''}You can keep taking back, up to 12 turns.</p>
+   <div class="actions"><button class="btn main" data-act="doundo">${ic('undo')} Take back</button><button class="btn alt" data-act="close">Never mind</button></div>`;
+}
+function menuHTML(){
+  const net = isNet();
+  let link = '';
+  if (!net) link = `<p class="sub">Both players share this phone. Want to each use your own phone?</p><div class="actions"><button class="btn gold" data-act="upgrade">Play on two phones…</button></div>`;
+  else {
+    link = `<p class="sub">Code <span class="code">${G.gid}</span> · you are <b>${nm(G.mySeat)}</b> · ${modeLabel()}</p><div class="actions"><button class="btn alt" data-act="link">Connection & sound…</button>`;
+    if (watching()) link += `<button class="btn alt" data-act="takeover">Take over: play both sides on this phone</button>`;
+    else if (G.oneSeat) link += `<button class="btn gold" data-act="twophones">Switch back to two phones</button>`;
+    else link += `<button class="btn alt" data-act="onephone">Switch to one phone<small>this phone plays both sides; the other watches</small></button>`;
+    link += '</div>';
+  }
+  return `<h2 class="sc">Menu</h2><h3 class="sc">Phones</h3>${link}
+   <h3 class="sc">Help</h3>
+   <div class="row"><span>Coach tips & suggestions</span><button class="switch ${prefs.coach ? 'on' : ''}" data-act="pref" data-p="coach" aria-label="Coach"></button></div>
+   <div class="row"><span>Turn the field to whoever’s turn it is<br><small class="sub">One phone</small></span><button class="switch ${prefs.flip ? 'on' : ''}" data-act="pref" data-p="flip" aria-label="Flip"></button></div>
+   <div class="row"><span>“Pass the phone” screen<br><small class="sub">Hides hands between turns</small></span><button class="switch ${prefs.gate ? 'on' : ''}" data-act="pref" data-p="gate" aria-label="Pass screen"></button></div>
+   <div class="row"><span>Flash the screen when it’s my turn<br><small class="sub">Two-phone games</small></span><button class="switch ${prefs.flash ? 'on' : ''}" data-act="pref" data-p="flash" aria-label="Turn flash"></button></div>
+   <div class="row"><span>Turn recap<br><small class="sub">What changed last turn</small></span><button class="switch ${prefs.recap ? 'on' : ''}" data-act="pref" data-p="recap" aria-label="Turn recap"></button></div>
+   <div class="row"><span>Push alerts on this phone<br><small class="sub">ntfy notification when it’s your turn</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'On' : 'Set up'}</button></div>
+   <div class="row"><span>Reset one-time rule tips</span><button class="pill ghost" data-act="resettips">Reset</button></div>
+   ${net ? '' : `<h3 class="sc">Players</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="text" id="rnA" maxlength="8" value="${nm('A')}" aria-label="Player 1 name"><input type="text" id="rnB" maxlength="8" value="${nm('B')}" aria-label="Player 2 name"></div><div class="actions"><button class="btn alt" data-act="rename">Save names</button></div>`}
+   <div class="actions"><button class="btn alt" data-act="rules">Rules & icon guide</button><button class="btn alt" data-act="primer">Quick tutorial</button>
+   <button class="btn alt" data-act="home">Home: all games</button><button class="btn alt" data-act="askrematch">New game, same players</button></div>`;
+}
+function linkSheet(){
+  if (!isNet()) return `<h2 class="sc">One phone</h2><p>This game is pass-and-play on this phone. To use two phones, choose <b>Play on two phones</b>; the other phone catches up on every move so far.</p><div class="actions"><button class="btn gold" data-act="upgrade">Play on two phones…</button></div>`;
+  const snd = SND.available();
+  return `<h2 class="sc">Connection</h2><p class="sub">Game code <span class="code" style="font-size:20px">${G.gid}</span> · you are <b>${nm(G.mySeat || G.hostSeat || 'A')}</b></p>
+   <div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">Move <span id="smove">${G.moves.length}</span>. Both phones should show the same code.</small></span><b id="shash">${P.stateHash(S)}</b></div>
+   <div class="row"><span><b>Internet</b><br><small class="sub" id="netst">${netLine()}</small></span><button class="switch ${G.net.internet ? 'on' : ''}" data-act="tnet" aria-label="Internet"></button></div>
+   ${snd ? `<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep phones within a metre or so.</small></span><button class="switch ${G.net.sound ? 'on' : ''}" data-act="tsnd" aria-label="Sound"></button></div>
+   <details class="adv"><summary>Sound settings & diagnostics</summary>
+   <label class="sub" for="sproto" style="display:block;margin-top:6px">Sound mode (each phone hears every mode automatically)</label>
+   <select id="sproto">${SND.PROTOS.map(([k, l]) => `<option value="${k}" ${SND.opt.proto === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+   <label class="sub" for="svol" style="display:block;margin-top:10px">Chirp volume</label><input type="range" id="svol" min="5" max="100" step="5" value="${SND.opt.vol}">
+   <div class="meter"><i id="lvl"></i></div>
+   <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="stest" ${SND.started ? '' : 'disabled'}>Test speaker</button><button class="btn alt" data-act="resendsnd" ${SND.started && G.net.sound ? '' : 'disabled'}>Resend by sound</button></div>
+   <button class="btn alt" style="width:100%;margin-top:8px" data-act="fullsnd" ${SND.started && G.net.sound ? '' : 'disabled'}>Send the whole game by sound</button>
+   <p class="diag" id="diag">${esc(SND.diag(' · move #' + G.moves.length))}</p></details>` : ''}
+   <div class="row"><span><b>Push alerts</b><br><small class="sub">You: ${prefs.alerts ? 'on' : 'off'} · ${nm(E.opp(G.mySeat || 'A'))}: ${(G.alert || {})[E.opp(G.mySeat || 'A')] ? 'on' : 'off'}</small></span><button class="pill ghost" data-act="alerts">${prefs.alerts ? 'Manage' : 'Set up'}</button></div>
+   <div class="actions"><button class="btn main" data-act="resend">Resend everything</button></div>
+   <p class="sub">After a long break (the relay keeps moves ~12 hours), tap Resend everything on either phone.</p>`;
+}
+function netLine(){ if (!G || !G.net.internet) return 'Off'; const st = NET.status; return (st === 'online' ? 'Connected to the relay' : st === 'connecting' ? 'Connecting…' : st === 'off' ? 'Off' : 'Reconnecting…') + (NET.pending ? ` · ${NET.pending} waiting to send` : '') + (NET.lastErr ? ' · ' + NET.lastErr : ''); }
+function listenSheet(){
+  return `<h2 class="sc">Listening for an invite…</h2><p>On the other phone, tap <b>Host by sound</b> (or <b>Resend by sound</b> in its Connection menu). Hold the phones close, speaker toward microphone.</p>
+   <div class="meter"><i id="lvl"></i></div><p class="diag" id="diag">${esc(SND.diag())}</p>
+   <label class="sub" for="sproto">Sound mode for my replies</label><select id="sproto">${SND.PROTOS.map(([k, l]) => `<option value="${k}" ${SND.opt.proto === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+   <div class="actions"><button class="btn alt" data-act="joinsndcancel">Cancel</button></div>`;
+}
+function upgradeSheet(){
+  const snd = SND.available(), seatSel = ui.upSeat || 'A', via = ui.upVia || 'internet';
+  return `<h2 class="sc">Play on two phones</h2><p class="sub">This phone becomes the host. The other phone joins and catches up on every move so far.</p>
+   <h3 class="sc">Who is holding this phone?</h3><div class="seg"><button data-act="upseat" data-s="A" class="${seatSel === 'A' ? 'on' : ''}">${nm('A')}</button><button data-act="upseat" data-s="B" class="${seatSel === 'B' ? 'on' : ''}">${nm('B')}</button></div>
+   <h3 class="sc">Connect by</h3><div class="seg" style="grid-template-columns:repeat(${snd ? 3 : 1},1fr)"><button data-act="upvia" data-v="internet" class="${via === 'internet' ? 'on' : ''}">Internet</button>${snd ? `<button data-act="upvia" data-v="sound" class="${via === 'sound' ? 'on' : ''}">Sound</button><button data-act="upvia" data-v="both" class="${via === 'both' ? 'on' : ''}">Both</button>` : ''}</div>
+   <div class="actions"><button class="btn gold" data-act="upgo">Start hosting</button></div>`;
+}
+const W = (cl, v) => CLANS.indexOf(cl) * 10 + v - 1;
+const exRow = (cards, label) => `<div class="ex">${cards.map(c => cardFace(c, {k:false})).join('')}<span>${label}</span></div>`;
+function rulesHTML(){
+  return `<h2 class="sc">How to play</h2><p class="sub">Two chiefs, nine cairns, 60 warriors and 10 tactics.</p>
+  <details open><summary>Winning</summary><p>Claim <b>five</b> of the nine cairns, or <b>three next to each other</b>. The game ends the moment either happens.</p></details>
+  <details><summary>Your turn</summary><ol class="lines"><li><b>Play one card</b> from your hand: a warrior onto your side of any unclaimed cairn that has room (3 cards per side), or a tactic.</li><li><b>Claims happen automatically</b>: every cairn you can win right now is claimed for you.</li><li><b>Draw one card</b> from the warrior deck or the tactics deck. You hold 7.</li></ol><p class="sub">If no warrior of yours fits anywhere, you may pass (or still play a tactic). If both chiefs can no longer move, whoever holds more cairns wins.</p></details>
+  <details><summary>Formations (strongest first)</summary>
+   ${exRow([W('g',7), W('g',8), W('g',9)], '<b>Spearhead</b>: one clan, consecutive')}
+   ${exRow([W('r',6), W('b',6), W('y',6)], '<b>Band</b>: all the same strength')}
+   ${exRow([W('p',2), W('p',7), W('p',9)], '<b>Clan</b>: all one clan')}
+   ${exRow([W('o',3), W('b',4), W('g',5)], '<b>Run</b>: consecutive, mixed clans')}
+   ${exRow([W('r',10), W('y',4), W('b',9)], '<b>Rabble</b>: anything else')}
+   <p>The higher formation wins. Same formation: the higher <b>total strength</b> wins. Exact tie: whoever <b>completed their side first</b> wins.</p></details>
+  <details><summary>Claiming a cairn</summary><p>A cairn can be claimed by a chief whose side is complete when:</p><ul class="lines"><li>the other side is complete and weaker (or tied, and you finished first), or</li><li>you can <b>prove</b> the other side can never beat you, using only the cards on the table: even with the best warriors nobody has seen yet (deck or either hand), they fall short. Unplayed tactics don’t count in a proof.</li></ul><p>The game does this for you at the end of each of your card plays. Tap any cairn to see who can claim it and why. Once claimed, a cairn is locked for good and slides toward its owner.</p></details>
+  <details><summary>Tactics</summary><p><b>Tactics limit:</b> you can never have played more than one tactic more than your rival. Tactics have purple backs, so you always know how many your rival holds.</p>
+   ${Object.keys(TAC).map(c => `<div class="ex">${cardFace(+c, {k:false})}<span><b>${TAC[c].n}</b>: ${TAC[c].d}</span></div>`).join('')}
+   <p class="sub">If Bog is removed from a cairn where a side has 4 cards, that side’s most recently placed card is discarded.</p></details>
+  <details><summary>Icon guide</summary><div class="glossary">
+   ${CLANS.map(cl => `<span style="color:var(--${cl})">${sig(cl, 'ic')}</span><span><b>${CLAN[cl]}</b> clan</span>`).join('')}
+   ${cardFace('back')}<span>Warrior back</span>${cardFace('back', {t:true})}<span>Tactic back</span>
+   <span>${ic('stone')}</span><span>A cairn. The dot after its number means you can claim it.</span>
+   <span style="color:var(--gold)">${ic('flag')}</span><span>Cairns claimed</span><span style="color:#5b4a78">${ic('tac')}</span><span>Tactics played</span>
+   <span>${ticon(64, 'ic')}</span><span>Mist on a cairn</span><span>${ticon(65, 'ic')}</span><span>Bog on a cairn</span></div></details>`;
+}
+const PRIMER = [
+  ['Nine cairns', 'Nine stone cairns stand in a line between two chiefs. Win <b>five</b> of them, or <b>three side by side</b>.'],
+  ['War-bands of three', 'Each turn, send one warrior to your side of a cairn. Three cards make a formation. Warriors come in 6 clans with strengths 1–10.'],
+  ['Formations', 'Best to worst: <b>Spearhead</b> (one clan, in a run), <b>Band</b> (same strength), <b>Clan</b> (one clan), <b>Run</b> (consecutive), <b>Rabble</b> (anything). Ties go to the higher total, then to whoever finished first.'],
+  ['Claims are automatic', 'When your formation wins, or the game can prove no unseen card could ever beat it, the cairn is claimed for you. Tap a cairn any time to see who leads and why.'],
+  ['Tactics', 'Wild leaders, weather that changes a cairn, and tricks that steal or scatter cards. You may only ever play one more tactic than your rival. Then draw a card, and your turn ends.'],
+  ['The raven coach', 'Keep the raven on: it suggests moves, warns when a cairn could decide the game, and explains rules the first time they matter. Tap any card or cairn for details.']];
+function primerHTML(n){ const [t, p] = PRIMER[n];
+  return `<div style="text-align:center">${RAVEN.replace('class="owl"', 'style="width:64px;height:64px"')}</div><h2 class="sc" style="text-align:center;padding:0">${t}</h2><p style="font-size:17px">${p}</p><p class="sub" style="text-align:center">${n + 1} / ${PRIMER.length}</p>
+   <div class="actions">${n < PRIMER.length - 1 ? `<button class="btn main" data-act="primer" data-n="${n + 1}">Next</button>` : `<button class="btn main" data-act="close">Let’s play</button>`}${n > 0 ? `<button class="btn alt" data-act="primer" data-n="${n - 1}">Back</button>` : ''}</div>`; }
+
+// ---------- one-time tips ----------
+const TIPS = {
+  claim:['Claimed!', 'A cairn is claimed automatically on its chief’s turn once their formation is sure to win. It slides to their side and is locked for good.'],
+  proof:['Claim by proof', 'The other side wasn’t complete, but no card still unseen (in the decks or either hand) could ever beat this formation, so the cairn was claimed early.'],
+  tie:['Tie goes to the first', 'Equal formation and total strength: the side that was completed first wins the cairn.'],
+  draw:['Draw a card', 'After every card play you draw one card: a warrior or a tactic. Tactics are strong, but you can only ever play one more tactic than your rival.'],
+  mist:['Mist', 'At a misty cairn formations don’t matter: only the total strength of each side counts.'],
+  bog:['Bog', 'A boggy cairn needs 4 cards on each side instead of 3.'],
+  limit:['Tactics limit', 'You may never have played more than one tactic more than your rival. Wait for them to play one.'],
+  auto:['Only one deck left', 'One deck is empty, so the card was drawn from the other one automatically.'],
+  pass:['Passing', 'A chief with no warrior that fits anywhere may pass. Their claims still happen.'],
+  trick:['Trick played', 'Tricks (Scout, Regroup, Ambush, Turncoat) are used once and go to the discard pile.']
+};
+function tip(k){ if (!prefs.coach || prefs.seen[k] || !TIPS[k]) return; prefs.seen[k] = 1; savePrefs(); ui.toastQ.push({t:TIPS[k][0], p:TIPS[k][1]}); }
+let recapTimer = null;
+function computeRecap(B, N){
+  if (!B || B.id !== N.id || N.v <= B.v) return null;
+  const head = N.log.filter(l => l.v > B.v && l.v <= N.v && l.w).slice(-4);
+  const players = ['A','B'].map(w => {
+    const chips = [];
+    N.flags.forEach((F, f) => {
+      F[w].filter(c => !B.flags[f][w].includes(c)).forEach(c => chips.push(chipCard(c).replace('</span>', ` → ${f + 1}</span>`)));
+      B.flags[f][w].filter(c => !F[w].includes(c)).forEach(c => chips.push(`<span class="rc bad">lost ${esc(cname(c))} at ${f + 1}</span>`));
+      F.env.filter(e => e.owner === w && !B.flags[f].env.some(x => x.c === e.c)).forEach(e => chips.push(`<span class="rc">${ticon(e.c, 'ic')}${TAC[e.c].n} → ${f + 1}</span>`));
+      if (F.claimed === w && B.flags[f].claimed !== w) chips.push(`<span class="rc gold">${ic('flag')} Cairn ${f + 1} claimed</span>`);
+    });
+    const draws = N.log.filter(l => l.v > B.v && l.v <= N.v && l.w === w && /^draws a/.test(l.t));
+    const dw = draws.filter(l => /warrior/.test(l.t)).length, dt = draws.length - dw;
+    if (dw) chips.push(`<span class="rc">drew ${dw} warrior${dw > 1 ? 's' : ''}</span>`);
+    if (dt) chips.push(`<span class="rc">drew ${dt} tactic${dt > 1 ? 's' : ''}</span>`);
+    const tricks = N.log.filter(l => l.v > B.v && l.v <= N.v && l.w === w && /^plays (Scout|Regroup|Ambush|Turncoat)/.test(l.t));
+    tricks.forEach(l => chips.push(`<span class="rc">${l.t.split(':')[0].replace('plays ', '')}</span>`));
+    return {w, chips};
+  });
+  return {head, players, v:N.v};
+}
+function recapHTML(r, inGate){
+  const ps = r.players.filter(p => p.chips.length);
+  return `<div class="${inGate ? 'recap ingate' : 'recap'}" ${inGate ? '' : 'data-act="recapok"'} role="status"><div class="rtitle sc">Last turn</div>
+   ${r.head.map(l => `<div class="rhead">${l.w ? '<b>' + nm(l.w) + '</b> ' : ''}${esc(l.t)}</div>`).join('')}
+   ${ps.map((p, k) => `<div class="rrow"><div class="rname" style="color:${p.w === 'A' ? '#8a6400' : '#2f6d84'}">${nm(p.w)}</div><div class="rchips">${p.chips.map((c, j) => c.replace('class="rc', 'style="animation-delay:' + (.15 + k * .35 + j * .12).toFixed(2) + 's" class="rc')).join('')}</div></div>`).join('')}
+   ${inGate ? '' : '<div class="rtap">Tap to close</div>'}</div>`;
+}
+
+// ---------- animation ----------
+function captureRects(){ const m = {}; document.querySelectorAll('#app [data-k]').forEach(n => { m[n.dataset.k] = n.getBoundingClientRect(); }); return m; }
+function runFx(prev){
+  if (!S || S.v === ui.lastFx) return; const first = !ui.lastFx; ui.lastFx = S.v;
+  if (first || !prev || prev.id !== S.id) return;
+  const old = ui.rects || {};
+  // FLIP: everything keyed slides from where it was
+  if (!RM) document.querySelectorAll('#app [data-k]').forEach(n => {
+    const k = n.dataset.k, r1 = n.getBoundingClientRect(); let r0 = old[k];
+    if (!r0 && k[0] === 'c'){        // card that just appeared: from a hand, the decks, or the rival's band
+      const c = +k.slice(1), f = (S.fx || []).find(x => (x.c === c || x.t === c));
+      const src = f && f.k === 'draw' ? $('#deck-' + f.d) : f && f.who ? ($('#band-' + f.who) || null) : null;
+      if (src) r0 = src.getBoundingClientRect();
+    }
+    if (!r0) return;
+    const dx = r0.left - r1.left, dy = r0.top - r1.top;
+    if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    n.animate([{transform:`translate(${dx}px,${dy}px) scale(${Math.max(.4, Math.min(1.6, r0.width / Math.max(1, r1.width)))})`}, {transform:'none'}], {duration:k[0] === 'f' ? 900 : 520, easing:'cubic-bezier(.3,1.2,.5,1)'});
+  });
+  for (const f of S.fx || []){
+    if (f.k === 'claim'){ const n = document.querySelector(`.cairn[data-f="${f.f}"]`); setTimeout(() => { sparks(n, f.who === 'A' ? '#f6d77e' : '#c9eef7'); floatAt(n, 'Claimed!', f.who === 'A' ? '#f6d77e' : '#c9eef7'); }, RM ? 0 : 450);
+      const h = $('#held-' + f.who); if (h) h.animate && !RM && h.animate([{transform:'scale(1.6)'}, {transform:'none'}], {duration:700});
+      tip('claim'); if (f.why === 'proof') tip('proof'); if (f.why === 'tie-first') tip('tie'); }
+    if (f.k === 'play' && !isWar(f.c)){ if (f.c === T.MIST) tip('mist'); if (f.c === T.BOG) tip('bog'); }
+    if (f.k === 'guile'){ splash(TAC[f.c].n, f.c === T.SCOUT ? 'draw 3, return 2' : f.c === T.REGROUP ? 'a warrior moves' : f.c === T.AMBUSH ? 'a card falls' : 'a warrior changes sides'); tip('trick'); }
+    if (f.k === 'disc'){ const n = document.querySelector(`.cairn[data-f="${f.f}"]`); floatAt(n, '−' + cname(f.c), '#ff9f86'); }
+    if (f.k === 'pass') tip('pass');
+    if (f.k === 'undo') toastNow(f.by ? `${nm(f.by)} took back a move` : 'Took back a move', 'The field is back to how it was at the start of that turn.');
+  }
+  if (S.phase === 'draw' && canAct()) tip('draw');
+  if ((S.fx || []).some(f => f.k === 'draw') && S.log.slice(-3).some(l => /only deck left/.test(l.t))) tip('auto');
+  if (S.phase === 'over' && prev.phase !== 'over'){ confetti(); const w = S.winner; if (w.who !== 'tie') splash(S.names[w.who] + ' wins', w.how === 'five' ? 'five cairns' : w.how === 'three' ? 'three in a row' : 'most cairns'); }
+  if (ui.toastQ.length) renderLayer();
+}
+function floatAt(el, text, color){ if (!el || RM) return; const r = el.getBoundingClientRect(); const n = document.createElement('div'); n.className = 'float'; n.textContent = text; n.style.cssText = `left:${r.left + r.width / 2 - 30}px;top:${r.top - 6}px;color:${color}`; $('#fx').appendChild(n); setTimeout(() => n.remove(), 1500); }
+function splash(t, s){ if (RM) return; const n = document.createElement('div'); n.className = 'splash'; n.innerHTML = `<div>${esc(t)}<small>${esc(s)}</small></div>`; $('#fx').appendChild(n); setTimeout(() => n.remove(), 1900); }
+function sparks(el, col){ if (!el || RM) return; const r = el.getBoundingClientRect(); for (let k = 0; k < 18; k++){ const n = document.createElement('div'); n.className = 'spark'; const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 46;
+  n.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--sc:${col || '#f6d77e'}`; $('#fx').appendChild(n); setTimeout(() => n.remove(), 950); } }
+function confetti(){ if (RM) return; const cols = ['#c8402e','#e07b25','#d8b223','#3f8f4a','#2f6db0','#7d4c9e','#f4ead2']; for (let k = 0; k < 80; k++){ const n = document.createElement('div'); n.className = 'confetti';
+  n.style.cssText = `left:${Math.random() * 100}vw;background:${cols[k % 7]};animation-duration:${2.2 + Math.random() * 2}s;animation-delay:${Math.random() * .8}s`; $('#fx').appendChild(n); setTimeout(() => n.remove(), 5200); } }
+function countUp(){ if (ui.countedV === S.v) return; ui.countedV = S.v; document.querySelectorAll('[data-count]').forEach((n, k) => { const to = +n.dataset.count; if (RM){ n.textContent = to; return; } n.textContent = '0'; const t0 = performance.now() + k * 40;
+  const step = t => { const p = Math.min(1, Math.max(0, (t - t0) / 900)); n.textContent = Math.round(to * p * (2 - p)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
+function turnFlash(){ const f = $('#fx'); if (!f) return; const n = document.createElement('div'); n.className = 'turnflash' + (RM ? ' calm' : ''); f.appendChild(n); setTimeout(() => n.remove(), 1400); }
+let toastTimer = null;
+function toastNow(t, p){ ui.toastQ.push({t, p}); renderLayer(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toastQ.shift(); renderLayer(); }, 3500); }
+
+// ---------- state changes & sync ----------
+function clearSel(){ ui.sel = null; ui.gsel = null; ui.ret = null; ui.hint = null; }
+function setState(N, local, quiet){
+  const Pv = S; const pa = Pv && Pv.id === N.id ? E.actor(Pv) : null;
+  S = N; saveStore();
+  const na = E.actor(S);
+  if (!local && !quiet && prefs.flash && Pv && Pv.id === N.id && isNet() && G.mySeat && !G.oneSeat && na === G.mySeat && pa !== G.mySeat && S.phase !== 'over') turnFlash();
+  const turnChanged = Pv && Pv.id === N.id && (N.turnNo !== Pv.turnNo || N.phase === 'over');
+  const undone = (S.fx || []).some(f => f.k === 'undo');
+  if ((local && G.role === 'local') || (local && isNet() && G.oneSeat === G.mySeat)){ if (prefs.gate && pa && na && na !== pa && S.phase !== 'over') ui.gate = na; }
+  if (quiet){ ui.turnBase = S; }
+  else if (undone || !Pv || Pv.id !== S.id){ ui.recap = null; ui.turnBase = S; }
+  else if (turnChanged){
+    const showIt = !local || !isNet() || G.oneSeat === G.mySeat;
+    if (prefs.recap && showIt){ const r = computeRecap(ui.turnBase, S); if (r && r.players.some(p => p.chips.length)){ ui.recap = r; clearTimeout(recapTimer); recapTimer = setTimeout(() => { if (ui.recap === r && !ui.gate){ ui.recap = null; renderLayer(); } }, RM ? 7000 : 6000); } }
+    ui.turnBase = S;
+  }
+  if (na) ui.lastActor = na;
+  if (!canAct() || S.phase !== 'play' || (ui.sel != null && !S.hand[S.turn].includes(ui.sel))) { ui.sel = null; ui.gsel = null; ui.hint = null; }
+  if (ui.gsel != null && !E.findCard(S, ui.gsel)) ui.gsel = null;
+  if (S.phase !== 'scoutret' || (ui.ret != null && !S.hand[S.turn].includes(ui.ret))) ui.ret = null;
+  if (ui.sheet && ['card','cairn','band'].includes(ui.sheet.k)) ui.sheet = null;
+  render(quiet ? null : Pv);
+  if (S.phase === 'over' && ui.overSeen !== S.v) setTimeout(countUp, 60);
+}
+// ---------- store ----------
+function summarize(g, s){
+  try { s = s || P.replay(g); } catch (e){ return; }
+  const a = E.actor(s), n = g.names, h = w => s.flags.filter(F => F.claimed === w).length;
+  g.sum = s.phase === 'over' ? (s.winner.who === 'tie' ? 'Finished: a draw' : `Finished: ${n[s.winner.who]} won`)
+    : !g.mySeat && g.role === 'join' ? 'Waiting for the host’s invite'
+    : `Turn ${s.turnNo} · ${n[a]} to play · cairns ${h('A')}–${h('B')}`;
+}
+function saveStore(){ if (G && S){ G.updated = Date.now(); summarize(G, S); } LS.set('games', games); LS.set('cur', G && !ui.home ? G.gid : null); }
+function decorate(N){ N.names = Object.assign({}, G.names); return N; }
+function makeGame(o){ const gid = o.gid || P.newGid();
+  return Object.assign({created:Date.now(), updated:Date.now(), names:{A:'Player 1', B:'Player 2'}, moves:[], role:'local', hostSeat:null, mySeat:null, oneSeat:null, xAt:0, hadX:false,
+    net:{internet:false, sound:false}, joined:false, sentJnet:false, sentJsnd:false, exp:{}, buf:{}, warn:null, sndLast:[], alert:{}}, o, {gid}); }
+function safeReplay(g){
+  let s = E.newGame({gid:g.gid, a:g.names.A, b:g.names.B, created:g.created});
+  for (let i = 0; i < g.moves.length; i++){ try { s = E.apply(s, P.decode(s, g.moves[i])); } catch (e){ g.moves.length = i; g.warn = 'Some moves couldn’t be played. Tap Resend on the other phone.'; break; } }
+  return s;
+}
+function openGame(gid){
+  G = games[gid]; if (!G) return;
+  S = decorate(safeReplay(G)); applied = G.moves.length;
+  ui.home = false; ui.overSeen = S.phase === 'over' ? S.v : null; ui.lastFx = S.v; ui.gate = null; ui.recap = null; ui.sheet = null; clearSel(); ui.lastActor = E.actor(S); ui.turnBase = S;
+  ui.quietUntil = Date.now() + 5000;      // moves replayed from the relay right after opening apply silently
+  if (G.net.internet) NET.connect(G.gid); else NET.disconnect();
+  saveStore(); render();
+  if (G.net.internet && G.mySeat){ NET.publish(G.gid, [P.msgR(G, G.moves.length)]); }
+  if (isNet() && G.mySeat && (G.sentA || '-') !== (myKey() || '-')){ announceAlert(); saveStore(); }
+}
+function goHome(){ ui.home = true; ui.sheet = null; ui.toastQ = []; ui.recap = null; ui.gate = null; const fx = $('#fx'); if (fx) fx.innerHTML = ''; if (!ui.joining){ NET.disconnect(); if (SND.started) SND.stop(); } G = null; S = null; saveStore(); render(); }
+// ---------- local moves ----------
+function act(a){
+  if (a.type === 'undo' ? !canUndo() : !canAct()) return;
+  if (a.type === 'undo') a.by = isNet() ? G.mySeat : null;
+  let code, N;
+  try { code = P.encode(S, a); N = E.apply(S, a); } catch (e){ toastNow('Not allowed', esc(e.message)); return; }
+  const before = S, base = ui.turnBase;
+  G.moves.push(code); applied = G.moves.length; decorate(N);
+  clearSel();
+  setState(N, true);
+  if (isNet()){ sendMove(G.moves.length - 1); pushTurn(before, N, base); }
+}
+// ---------- push alerts (ntfy) ----------
+const siteURL = () => location.origin + location.pathname;
+// Link that rebuilds this game for that seat in any browser (the ntfy app opens links in the default browser, not the Home Screen app).
+const gameURL = (g, seat) => siteURL() + '?g=' + g.gid + '&s=' + seat + '&h=' + g.hostSeat + '&a=' + encodeURIComponent(g.names.A) + '&b=' + encodeURIComponent(g.names.B);
+const myKey = () => prefs.alerts ? prefs.alertKey : null;
+function pushTurn(P0, N, base){
+  if (!isNet() || G.oneSeat || !G.mySeat) return;
+  const o = E.opp(G.mySeat), key = (G.alert || {})[o]; if (!key) return;
+  const code = G.gid, chk = P.stateHash(N), h = w => N.flags.filter(F => F.claimed === w).length;
+  if (N.phase === 'over' && P0.phase !== 'over'){
+    const w = N.winner, won = w.who === o;
+    NET.alert(key, {title: w.who === 'tie' ? 'Nine Cairns: a draw' : won ? 'You won Nine Cairns!' : N.names[w.who] + ' won Nine Cairns', message:(w.who === 'tie' ? 'Nobody could move.' : (won ? 'You' : N.names[w.who]) + (w.how === 'five' ? ' claimed five cairns.' : w.how === 'three' ? ' claimed three cairns in a row.' : ' held more cairns.')) + ' Open the game for a rematch. (code ' + code + ', check ' + chk + ')', tags:[won ? 'trophy' : 'crossed_swords'], click:gameURL(G, o), priority:4});
+    return;
+  }
+  if (E.actor(N) !== o || E.actor(P0) === o) return;      // only when the turn just became theirs
+  const from = base && base.id === N.id ? base.v : P0.v - 1;
+  const lines = N.log.filter(l => l.v > from && l.w === G.mySeat && !/^draws/.test(l.t)).map(l => l.t).slice(-3);
+  NET.alert(key, {title:'Your turn in Nine Cairns', message:(lines.length ? N.names[G.mySeat] + ' ' + lines.join(' ') + '\n' : '') + 'Cairns: you ' + h(o) + ', ' + N.names[G.mySeat] + ' ' + h(G.mySeat) + '. (code ' + code + ', check ' + chk + ')', tags:['crossed_swords'], click:gameURL(G, o), priority:4});
+}
+// Tell the other phone where to reach this phone (or that alerts are off).
+function announceAlert(g){ g = g || G; if (!g || g.role === 'local' || !g.mySeat) return; const m = P.msgA(g, g.mySeat, myKey()); g.sentA = myKey() || '-';
+  if (g.net.internet) NET.publish(g.gid, [m]); if (g.net.sound && SND.started && g === G) chirp([m]); }
+function testAlert(){ NET.alert(prefs.alertKey, {title:'Nine Cairns test alert', message:'Alerts work! You will get one like this when it’s your turn in a two-phone game.', tags:['crossed_swords'], click:siteURL()}).then(ok => toastNow(ok ? 'Test alert sent' : 'Couldn’t reach ntfy.sh', ok ? 'Check your phone. If nothing arrived, make sure you subscribed to the topic in the ntfy app.' : 'This phone needs internet to send alerts.')); }
+function meta(fn){ fn(G); decorate(S); saveStore(); render(); }
+function sendMove(i){
+  const m = P.msgM(G, i, P.check(S));
+  if (G.net.internet){ const lines = [m]; if (G.role === 'join' && !G.sentJnet && G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet = true; } NET.publish(G.gid, lines); }
+  if (G.net.sound && SND.started){ const lines = [m]; if (G.role === 'join' && !G.sentJsnd){ lines.unshift(P.msgJ(G)); G.sentJsnd = true; } chirp(lines); }
+  saveStore();
+}
+function chirp(lines){           // pack short messages into chirps of up to ~120 characters
+  const out = []; let cur = '';
+  for (const l of lines){ if (cur && cur.length + 1 + l.length > 120){ out.push(cur); cur = ''; } cur = cur ? cur + '\n' + l : l; }
+  if (cur) out.push(cur);
+  out.forEach(p => SND.send(p)); G.sndLast = (G.sndLast || []).concat(out).slice(-3); saveStore();
+}
+function checksOf(g){ let s = E.newGame({gid:g.gid, a:g.names.A, b:g.names.B}); return g.moves.map(c => { s = E.apply(s, P.decode(s, c)); return P.check(s); }); }
+const hello = () => G.role === 'join' ? (G.hostSeat ? P.msgJ(G) : null) : P.msgN(G);
+function fullSync(){
+  const h = hello(); if (!h) return [];
+  const ch = checksOf(G), lines = [h]; G.moves.forEach((c, i) => lines.push(P.msgM(G, i, ch[i])));
+  if (G.oneSeat) lines.push(P.msgX(G, G.oneSeat)); else if (G.hadX) lines.push(P.msgY(G, G.mySeat));
+  if (G.mySeat && (prefs.alerts || G.sentA)) lines.push(P.msgA(G, G.mySeat, myKey()));
+  return lines;
+}
+function sendAll(lines){ if (!lines.length) return; if (G.net.internet) NET.publish(G.gid, lines); if (G.net.sound && SND.started) chirp(lines); }
+function sndLastLines(){   // what to re-chirp: the last chirps, or the invite plus the latest move
+  if (G.sndLast && G.sndLast.length) return G.sndLast;
+  const i = G.moves.length - 1, lines = [hello()];
+  if (i >= 0){ const ch = checksOf(G); lines.push(P.msgM(G, i, ch[i])); }
+  return [lines.filter(Boolean).join('\n')].filter(Boolean);
+}
+function resend(){
+  if (!isNet()) return; const did = [];
+  if (G.net.internet){ NET.publish(G.gid, fullSync()); did.push('internet'); }
+  if (G.net.sound && SND.started){ sndLastLines().forEach(p => SND.send(p)); did.push('sound'); }
+  G.warn = null; saveStore(); render();
+  toastNow(did.length ? 'Resent' : 'Nothing to resend with', did.length ? `Sent again by ${did.join(' and ')}.` : 'Turn on internet or sound in Connection settings.');
+}
+// ---------- incoming ----------
+function onText(text, via, time){
+  const m = P.parse(text); if (!m) return;
+  let g = games[m.gid];
+  if (!g){
+    if (m.type !== 'N') return;
+    if (ui.joining && via === 'sound'){ g = games[m.gid] = makeGame({gid:m.gid, role:'join', net:{internet:false, sound:true}}); applyN(g, m); ui.joining = null; ui.sheet = null; openGame(m.gid); toastNow('Joined!', `You’re playing ${esc(m.name)}. Moves will chirp between the phones.`); return; }
+    if (G && isNet() && !ui.home){ ui.invite = Object.assign({}, m, {via}); renderLayer(); }
+    return;
+  }
+  const cur = g === G; let changed = false, rewrite = false, newMoves = false;
+  if (cur && Date.now() < (ui.quietUntil || 0)) ui.quietUntil = Math.max(ui.quietUntil, Date.now() + 1500);
+  if (m.type === 'R'){                       // someone (often this same player on another browser) is catching up
+    if (!cur || !g.mySeat || !g.net.internet || (time && Date.now() / 1000 - time > 120)) return;
+    if (g.moves.length > m.i){ const ch = checksOf(g), lines = [hello()].filter(Boolean); for (let i = m.i; i < g.moves.length; i++) lines.push(P.msgM(g, i, ch[i]));
+      if (g.oneSeat) lines.push(P.msgX(g, g.oneSeat)); if ((g.alert || {})[g.mySeat] !== undefined || prefs.alerts) lines.push(P.msgA(g, g.mySeat, myKey())); NET.publish(g.gid, lines); }
+    else if (m.i > g.moves.length && Date.now() - (ui.lastR || 0) > 30000){ ui.lastR = Date.now(); NET.publish(g.gid, [P.msgR(g, g.moves.length)]); }
+    return;
+  }
+  if (m.type === 'N'){ if (g.role === 'join' && !g.hostSeat){ applyN(g, m); changed = true; if (cur) toastNow('Connected', `Joined ${esc(m.name)}’s game.`); } }
+  else if (m.type === 'J'){ if (g.role === 'host'){ const s = E.opp(g.hostSeat); if (g.names[s] !== m.name || !g.joined){ const first = !g.joined; g.names[s] = m.name; g.joined = true; changed = true; if (first && cur) toastNow(`${esc(m.name)} joined`, 'Connected. Moves now appear on both phones.'); if (first && prefs.alerts) announceAlert(g); } } }
+  else if (m.type === 'M'){
+    if (m.i < g.moves.length){ const mine = g.moves[m.i];
+      if (mine === m.code){ /* already have it */ }
+      else if (mine[0] === 'u' && m.code[0] !== 'u'){ g.moves.length = m.i; g.moves.push(m.code); g.exp[m.i] = m.chk; rewrite = changed = newMoves = true; if (cur) toastNow('Take-back cancelled', 'Your take-back crossed with their move, so their move stands.'); }
+      else if (m.code[0] === 'u' && mine[0] !== 'u'){ /* their take-back lost the race; they will roll back */ }
+      else { g.warn = `The phones disagree about move ${m.i + 1}. Tap Resend on the other phone.`; changed = true; }
+    } else {
+      g.buf[m.i] = {code:m.code, chk:m.chk};
+      while (g.buf[g.moves.length]){ const k = g.moves.length, b = g.buf[k]; g.exp[k] = b.chk; g.moves.push(b.code); delete g.buf[k]; changed = newMoves = true; }
+    }
+  }
+  else if (m.type === 'X'){ if (g.oneSeat !== m.seat){ g.oneSeat = m.seat; g.hadX = true; changed = true; if (cur && g.mySeat !== m.seat) toastNow('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You’ll see every move here.`); } }
+  else if (m.type === 'Y'){ if (g.oneSeat){ g.oneSeat = null; changed = true; if (cur) toastNow('Two phones again', 'Normal turns resume.'); } }
+  else if (m.type === 'A'){ if (m.seat !== g.mySeat && (g.alert = g.alert || {})[m.seat] !== m.key){ g.alert[m.seat] = m.key; summarize(g); LS.set('games', games); if (cur){ renderLayer(); if (m.key) toastNow('Push alerts on', `${esc(g.names[m.seat])}’s phone will get an ntfy alert when it’s their turn.`); } } return; }
+  if (!changed) return;
+  if (cur) syncCurrent(rewrite, newMoves); else { summarize(g); LS.set('games', games); }
+}
+function applyN(g, m){ g.hostSeat = m.hostSeat; g.mySeat = E.opp(m.hostSeat); g.names[m.hostSeat] = m.name; g.names[g.mySeat] = P.cleanName(myName) || 'Guest';
+  if (prefs.alerts) setTimeout(() => announceAlert(g), 400);
+  if (g.net.internet && !g.sentJnet){ NET.publish(g.gid, [P.msgJ(g)]); g.sentJnet = true; } }
+function syncCurrent(rewrite, newMoves){
+  let N = S, start = applied;
+  if (rewrite){ N = E.newGame({gid:G.gid, a:G.names.A, b:G.names.B, created:G.created}); start = 0; }
+  for (let i = start; i < G.moves.length; i++){
+    try { N = E.apply(N, P.decode(N, G.moves[i])); }
+    catch (e){ G.moves.length = i; G.warn = `Move ${i + 1} from the other phone couldn’t be played here. Tap Resend on their phone.`; break; }
+    const x = G.exp[i]; if (x){ if (x !== P.check(N)) G.warn = `Move ${i + 1} doesn’t match the other phone. Tap Resend on either phone.`; else { delete G.exp[i]; if (i === G.moves.length - 1) G.warn = null; } }
+  }
+  applied = G.moves.length; decorate(N);
+  const quiet = Date.now() < (ui.quietUntil || 0);
+  if (newMoves && !quiet){ try { if (navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(40); } catch (_){} }
+  if (N !== S) setState(N, false, quiet); else { saveStore(); render(); }
+}
+NET.onText = onText; SND.onText = onText;
+function refreshLive(){
+  refreshSync();
+  const d = $('#diag'); if (d) d.textContent = SND.diag(G ? ' · move #' + G.moves.length : '');
+  const n = $('#netst'); if (n) n.textContent = G && G.net.internet ? (ui.sheet && ui.sheet.k === 'link' ? netLine() : 'Internet: ' + NET.status) : (G && !G.mySeat ? '' : 'Off');
+}
+NET.onStatus = refreshLive; SND.onStatus = refreshLive;
+SND.onLevel = lv => { const el = $('#lvl'); if (el) el.style.width = Math.min(100, Math.round(lv * 500)) + '%'; };
+function refreshSync(){ const el = document.querySelector('.syncw'); if (el) el.outerHTML = syncHTML(); const h = $('#shash'); if (h && S) h.textContent = P.stateHash(S); const m = $('#smove'); if (m && G) m.textContent = G.moves.length; }
+
+// ---------- events ----------
+function openSheet(s){ ui.sheet = s; renderLayer(); }
+function closeSheet(){ ui.sheet = null; renderLayer(); }
+function saveName(){ const el = $('#myname'); if (el){ myName = P.cleanName(el.value); LS.set('name', myName); } const e2 = $('#name2'); if (e2) LS.set('name2', P.cleanName(e2.value) || 'Player 2'); }
+function hostGame(via){
+  saveName();
+  const hs = ui.hseat, g = makeGame({role:'host', hostSeat:hs, mySeat:hs, net:{internet:via !== 'sound', sound:via !== 'internet'}});
+  g.names[hs] = myName || 'Host'; g.names[E.opp(hs)] = 'Guest';
+  games[g.gid] = g; openGame(g.gid);
+  const n = P.msgN(g), lines = [n].concat(prefs.alerts ? [P.msgA(g, g.mySeat, myKey())] : []); if (g.net.internet) NET.publish(g.gid, lines); if (g.net.sound && SND.started) chirp(lines);
+  if (prefs.coach && !prefs.seen.primer){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); }
+}
+async function soundStartOrWarn(){ const ok = await SND.start(); if (!ok) toastNow('Sound didn’t start', esc(SND.err || 'Microphone unavailable.')); refreshLive(); return ok; }
+function tapHand(c){
+  if (!canAct()){ openSheet({k:'card', c}); return; }
+  if (S.phase === 'scoutret'){ ui.ret = ui.ret === c ? null : c; render(); return; }
+  if (S.phase !== 'play'){ openSheet({k:'card', c}); return; }
+  if (ui.sel === c){ openSheet({k:'card', c}); return; }
+  ui.sel = c; ui.gsel = null; ui.hint = null;
+  if (!isWar(c) && !E.canTactic(S, S.turn)) tip('limit');
+  render();
+}
+function tapZone(f, w){
+  const c = selCard(), k = selKind();
+  if (c != null && canAct() && S.phase === 'play'){
+    if ((k === 'war' || k === 'leader' || k === 'morale') && w === S.turn && E.placeTargets(S, S.turn, c).includes(f)) return act({type:'play', c, f});
+    if (k === 'env' && E.placeTargets(S, S.turn, c).includes(f)) return act({type:'play', c, f});
+    if (ui.gsel != null && (c === T.REGROUP || c === T.TURNCOAT) && zoneTargets().includes(f)) return act({type:c === T.REGROUP ? 'regroup' : 'turncoat', t:ui.gsel, f});
+    if (k === 'war' || k === 'leader' || k === 'morale'){ toastNow('Not there', w !== S.turn ? 'Your cards go on your own side (the lower half).' : S.flags[f].claimed ? 'That cairn is already claimed.' : 'That side is full.'); return; }
+  }
+  openSheet({k:'cairn', f});
+}
+function tapBoardCard(c){
+  const sc = selCard();
+  if (sc != null && canAct() && S.phase === 'play'){
+    if (pickable().has(c)){
+      if (sc === T.AMBUSH) return act({type:'ambush', t:c});
+      ui.gsel = c; render(); return;
+    }
+    const at = E.findCard(S, c);
+    if (at && !at.env && (selKind() === 'war' || selKind() === 'leader' || selKind() === 'morale' || (ui.gsel != null))) return tapZone(at.f, at.w);
+    if (at && selKind() === 'env') return tapZone(at.f, at.w);
+  }
+  openSheet({k:'card', c});
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act, d = t.dataset;
+  if (a === 'scrim'){ if (ev.target === t) closeSheet(); return; }
+  switch (a){
+    case 'close': closeSheet(); break;
+    case 'hcard': tapHand(+d.c); break;
+    case 'bcard': ev.stopPropagation(); tapBoardCard(+d.c); break;
+    case 'zone': tapZone(+d.f, d.w); break;
+    case 'cairn': { const f = +d.f, k = selKind(); if (canAct() && S.phase === 'play' && selCard() != null && (zoneTargets().includes(f))){ tapZone(f, S.turn); break; } openSheet({k:'cairn', f}); break; }
+    case 'cinfo': openSheet({k:'card', c:+d.c, back:ui.sheet && ['cairn','band','discards'].includes(ui.sheet.k) ? ui.sheet : null}); break;
+    case 'selc': closeSheet(); ui.sel = +d.c; ui.gsel = null; render(); break;
+    case 'clearsel': clearSel(); render(); break;
+    case 'scout': closeSheet(); act({type:'scout'}); break;
+    case 'regdisc': if (ui.gsel != null) act({type:'regroup', t:ui.gsel, f:'z'}); break;
+    case 'draw': act({type:'draw', d:d.d}); break;
+    case 'deck': if (canAct() && (S.phase === 'draw' || S.phase === 'scout')){ const n = d.d === 't' ? S.deck.length : S.tdeck.length; if (n) act({type:'draw', d:d.d}); } else openSheet({k:'deck', d:d.d}); break;
+    case 'retc': closeSheet(); act({type:'ret', c:+d.c}); break;
+    case 'doret': if (ui.ret != null) act({type:'ret', c:ui.ret}); break;
+    case 'pass': act({type:'pass'}); break;
+    case 'band': if (ev.target.closest('.backs')) return; openSheet({k:'band', who:d.who}); break;
+    case 'handinfo': ev.stopPropagation(); openSheet({k:'band', who:d.who}); break;
+    case 'discards': openSheet({k:'discards'}); break;
+    case 'back': openSheet(ui.sheet.back); break;
+    case 'sug': { const s = (ui.sugs || [])[+d.k]; if (!s) break; const m = s.m;
+      if (m.type === 'play'){ ui.sel = m.c; ui.gsel = null; ui.hint = m.f; render(); }
+      else if (m.type === 'scout'){ ui.sel = T.SCOUT; render(); }
+      else if (m.type === 'regroup' || m.type === 'turncoat'){ ui.sel = m.type === 'regroup' ? T.REGROUP : T.TURNCOAT; ui.gsel = m.t; ui.hint = m.f === 'z' ? null : m.f; render(); }
+      else if (m.type === 'ambush'){ ui.sel = T.AMBUSH; render(); }
+      else if (m.type === 'pass') act({type:'pass'});
+      break; }
+    case 'recapok': ui.recap = null; clearTimeout(recapTimer); renderLayer(); break;
+    case 'undo': openSheet({k:'undo'}); break;
+    case 'doundo': closeSheet(); act({type:'undo'}); break;
+    case 'log': openSheet({k:'log'}); break;
+    case 'menu': openSheet({k:'menu'}); break;
+    case 'rules': openSheet({k:'rules'}); break;
+    case 'primer': openSheet({k:'primer', n:+(d.n || 0)}); break;
+    case 'link': openSheet({k:'link'}); break;
+    case 'coachoff': prefs.coach = false; savePrefs(); render(); toastNow('Coach hidden', 'Turn it back on anytime from the menu.'); break;
+    case 'pref': prefs[d.p] = !prefs[d.p]; savePrefs(); render(); break;
+    case 'resettips': prefs.seen = {primer:1}; savePrefs(); toastNow('Tips reset', 'One-time rule tips will show again.'); break;
+    case 'alerts': openSheet({k:'alerts', back:ui.sheet && ['menu','link'].includes(ui.sheet.k) ? ui.sheet : null}); break;
+    case 'talerts': prefs.alerts = !prefs.alerts; savePrefs(); if (G && isNet() && !ui.home){ announceAlert(); saveStore(); } if (ui.home) render(); else renderLayer();
+      toastNow(prefs.alerts ? 'Alerts on' : 'Alerts off', prefs.alerts ? 'Subscribe to your topic in ntfy, then send a test alert.' + (G && isNet() && !ui.home ? ' The other phone now knows how to reach you.' : ' Your two-phone games pick this up automatically.') : 'The other phone will stop sending you alerts.'); break;
+    case 'testalert': testAlert(); break;
+    case 'copytopic': try { navigator.clipboard.writeText('nca-' + prefs.alertKey).then(() => toastNow('Copied', 'Paste it into ntfy when subscribing.'), () => toastNow('Topic', 'nca-' + prefs.alertKey)); } catch (e){ toastNow('Topic', 'nca-' + prefs.alertKey); } break;
+    case 'toastok': ui.toastQ.shift(); renderLayer(); break;
+    case 'gateok': ui.gate = null; ui.recap = null; render(); break;
+    case 'rename': { const A = P.cleanName($('#rnA').value) || 'Player 1', B = P.cleanName($('#rnB').value) || 'Player 2'; meta(g => { g.names = {A, B}; }); closeSheet(); break; }
+    case 'home': goHome(); break;
+    // ----- home screen
+    case 'hseat': ui.hseat = d.s; document.querySelectorAll('[data-act=hseat]').forEach(b => b.classList.toggle('on', b.dataset.s === d.s)); break;
+    case 'hostnet': hostGame('internet'); break;
+    case 'hostsnd': soundStartOrWarn().then(ok => { if (ok) hostGame('sound'); }); break;
+    case 'joinnet': saveName(); ui.joinBox = true; render(); setTimeout(() => { const c = $('#jcode'); if (c) c.focus(); }, 60); break;
+    case 'joingo': { saveName(); const code = ($('#jcode').value || '').trim().toLowerCase();
+      if (!/^[0-9a-z]{5}$/.test(code)){ toastNow('Check the code', 'Game codes are 5 letters or numbers.'); break; }
+      if (!games[code]) games[code] = makeGame({gid:code, role:'join', net:{internet:true, sound:false}}); else games[code].net.internet = true;
+      ui.joinBox = false; openGame(code); break; }
+    case 'joincancel': { const g = G; if (g && !g.mySeat) delete games[g.gid]; goHome(); break; }
+    case 'joinsnd': saveName(); soundStartOrWarn().then(ok => { if (ok){ ui.joining = {any:true}; openSheet({k:'listen'}); } }); break;
+    case 'joinsndcancel': ui.joining = null; SND.stop(); closeSheet(); break;
+    case 'local': { saveName(); const g = makeGame({role:'local'}); g.names = {A:myName || 'Player 1', B:LS.get('name2', 'Player 2')}; games[g.gid] = g; openGame(g.gid);
+      if (prefs.coach && !prefs.seen.primer){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } break; }
+    case 'gopen': openGame(d.g); break;
+    case 'gdel': ui.pending = () => { delete games[d.g]; if (G && G.gid === d.g) goHome(); else { LS.set('games', games); render(); } };
+      openSheet({k:'confirm', title:'Delete this game?', text:`${esc(games[d.g].names.A)} vs ${esc(games[d.g].names.B)} (code ${d.g}) will be removed from this phone.`, ok:'Delete'}); break;
+    // ----- linking
+    case 'tnet': if (!isNet()) break; G.net.internet = !G.net.internet;
+      if (G.net.internet){ NET.connect(G.gid); NET.publish(G.gid, fullSync()); } else NET.disconnect();
+      saveStore(); render(); break;
+    case 'tsnd': if (!isNet()) break;
+      if (G.net.sound){ G.net.sound = false; SND.stop(); saveStore(); render(); }
+      else soundStartOrWarn().then(ok => { if (ok){ G.net.sound = true; saveStore(); render(); } });
+      break;
+    case 'soundon': soundStartOrWarn().then(() => render()); break;
+    case 'stest': SND.test(); break;
+    case 'resend': resend(); break;
+    case 'qresend': { sndLastLines().forEach(p => SND.send(p)); refreshSync(); break; }
+    case 'resendsnd': { const last = sndLastLines(); last.forEach(p => SND.send(p)); toastNow('Resending by sound', last.length + ' chirp' + (last.length === 1 ? '' : 's') + ' queued.'); break; }
+    case 'fullsnd': { const lines = fullSync(); chirp(lines); toastNow('Sending the whole game', `${lines.length} messages in a few chirps. Keep the phones close.`); break; }
+    case 'onephone': G.oneSeat = G.mySeat; G.xAt = G.moves.length; G.hadX = true; sendAll([P.msgX(G, G.mySeat)]); decorate(S); saveStore(); ui.sheet = null; render();
+      toastNow('One phone', 'This phone now plays both sides. The other phone watches live.'); break;
+    case 'takeover': G.oneSeat = G.mySeat; G.xAt = G.moves.length; G.hadX = true; sendAll([P.msgX(G, G.mySeat)]); decorate(S); saveStore(); ui.sheet = null; render(); break;
+    case 'twophones': { const ch = checksOf(G), lines = [P.msgY(G, G.mySeat)]; for (let i = G.xAt || 0; i < G.moves.length; i++) lines.push(P.msgM(G, i, ch[i]));
+      G.oneSeat = null; sendAll(lines); decorate(S); saveStore(); ui.sheet = null; ui.gate = null; render(); toastNow('Two phones again', 'The other phone is catching up on the moves made meanwhile.'); break; }
+    case 'upgrade': ui.upSeat = ui.upSeat || 'A'; openSheet({k:'upgrade'}); break;
+    case 'upseat': ui.upSeat = d.s; renderLayer(); break;
+    case 'upvia': ui.upVia = d.v; renderLayer(); break;
+    case 'upgo': { const via = ui.upVia || 'internet', s = ui.upSeat || 'A';
+      const go = () => { G.role = 'host'; G.hostSeat = G.mySeat = s; G.net = {internet:via !== 'sound', sound:via !== 'internet'}; G.joined = false; G.oneSeat = null;
+        if (G.net.internet) NET.connect(G.gid); sendAll(fullSync()); decorate(S); saveStore(); ui.sheet = null; ui.gate = null; render();
+        toastNow('Hosting', `Code <span class="code">${G.gid}</span>. The other phone joins ${via === 'sound' ? 'by sound' : 'with this code'} and catches up on every move.`); };
+      if (via !== 'internet') soundStartOrWarn().then(ok => { if (ok) go(); }); else go(); break; }
+    case 'invjoin': { const m = ui.invite; ui.invite = null; const net = {internet:m.via === 'internet' || !!(G && G.net.internet), sound:m.via === 'sound' || !!(G && G.net.sound)};
+      if (!games[m.gid]){ const g = games[m.gid] = makeGame({gid:m.gid, role:'join', net}); applyN(g, m); }
+      openGame(m.gid); break; }
+    case 'invno': ui.invite = null; renderLayer(); break;
+    case 'confirmok': { const f = ui.pending; ui.pending = null; const back = ui.sheet && ui.sheet.back; closeSheet(); if (f) f(); else if (back) openSheet(back); break; }
+    case 'askrematch': ui.pending = () => rematch(); openSheet({k:'confirm', title:'New game?', text:isNet() ? 'Starts a fresh game with the same players. The other phone gets an invite to join it.' : 'Starts a fresh game with the same players. This game stays in your list.', ok:'New game'}); break;
+    case 'rematch': rematch(); break;
+    case 'showover': ui.overSeen = null; renderLayer(); setTimeout(countUp, 60); break;
+    case 'closeover': ui.overSeen = S.v; renderLayer(); break;
+  }
+});
+document.addEventListener('pointerdown', () => { try { SND.unlock(); } catch (_){} }, {once:true});
+document.addEventListener('change', ev => {
+  if (ev.target.id === 'sproto') SND.setOpt('proto', ev.target.value);
+  if (ev.target.id === 'svol') SND.setOpt('vol', +ev.target.value);
+});
+function rematch(){
+  const old = G, net = isNet();
+  const g = makeGame({role:net ? 'host' : 'local', hostSeat:net ? old.mySeat : null, mySeat:net ? old.mySeat : null, names:Object.assign({}, old.names), net:Object.assign({}, old.net)});
+  games[g.gid] = g;
+  const n = net ? P.msgN(g) : null;
+  if (net && old.net.internet) NET.publish(old.gid, [n]);       // the other phone is still listening on the old game
+  ui.overSeen = null; openGame(g.gid);
+  if (net){ if (g.net.internet) NET.publish(g.gid, [n]); if (g.net.sound && SND.started) chirp([n]); }
+}
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ui.sheet) closeSheet();
+  if (ev.key === 'Enter' && ev.target.id === 'jcode'){ ev.preventDefault(); const b = document.querySelector('[data-act=joingo]'); if (b) b.click(); } });
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__NC = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, get ui(){ return ui; }, onText, NET, SND, P, E, suggestions:w => suggestions(w) };
+function fromLink(){
+  try {
+    const q = new URLSearchParams(location.search), gid = q.get('g'), s = q.get('s'), h = q.get('h');
+    if (!gid || !/^[0-9a-z]{5}$/.test(gid) || !/^[AB]$/.test(s || '') || !/^[AB]$/.test(h || '')) return null;
+    const names = {A:P.cleanName(q.get('a')) || 'Player 1', B:P.cleanName(q.get('b')) || 'Player 2'};
+    if (!games[gid]) games[gid] = makeGame({gid, role:s === h ? 'host' : 'join', hostSeat:h, mySeat:s, names, net:{internet:true, sound:false}, joined:true, fromLink:true});
+    else { const g = games[gid]; g.net.internet = true; if (!g.mySeat){ g.mySeat = s; g.hostSeat = h; g.role = s === h ? 'host' : 'join'; g.names = names; } }
+    history.replaceState(null, '', location.pathname);
+    LS.set('games', games); return gid;
+  } catch (e){ return null; }
+}
+{ const linked = fromLink(); if (linked){ openGame(linked); toastNow('Catching up', 'Fetching every move of game ' + linked + ' over the internet. You can play from here; your other copy catches up next time it opens.'); prefs.seen.primer = 1; savePrefs(); } else {
+  const cur = LS.get('cur', null); if (cur && games[cur]) openGame(cur); else render(); if (!prefs.seen.primer && !cur){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } } }
+}
+/*@@UI-END@@*/
+</script>
+</body>
+</html>
