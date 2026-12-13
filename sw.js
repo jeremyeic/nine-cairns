@@ -1,5 +1,5 @@
 // Nine Cairns service worker. Pages: network first (so updates arrive), everything else: cache first.
-const CACHE = 'cairns-20261201-2345-3c993a9d';
+const CACHE = 'cairns-20261212-1656-afe3af7a';
 const LIB = 'https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.hostname.endsWith('ntfy.sh')) return;          // live relay: never cache
+  if (url.hostname.endsWith('ntfy.sh') || url.hostname.startsWith('game-relay.')) return;   // live relay and alerts: never cache
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); } return r; })
       .catch(() => caches.match('index.html', {ignoreSearch: true})));

@@ -1,6 +1,7 @@
 """Nine Cairns headless test suite. Build first (python3 build.py), then:  python test/run_all.py  [section ...]
-Sections: engine local online upgrade homealerts link sound   (default: all)
-Uses a local mock of the ntfy relay (see harness.py) and a vendored copy of ggwave for the sound tests.
+Sections: engine local online upgrade homealerts link relay sound   (default: all)
+LIVE=https://jeremyeic.github.io/nine-cairns/ runs them against the published site and the real game relay.
+Uses test/mock_relay.py for the game relay and ntfy alerts (see harness.py) and a vendored copy of ggwave for the sound tests.
 Every console error or page error in any phone counts as a failure."""
 import sys, os, json, time, base64, random, tempfile, wave, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -167,6 +168,18 @@ def t_online(pw, browser, srv, errors):
     B.click('[data-act=testalert]'); B.wait_for_timeout(800)
     ok(any(x.get('topic') == 'nca-' + bkey and 'test' in x.get('title', '') for x in RELAY.alerts), 'test alert published to own topic')
     clear(B)
+    # B has the game open in front of it: A skips the push when the turn passes to B
+    A.wait_for_function('() => window.__NC.NET.here("B")', timeout=20000)
+    n0 = len(RELAY.alerts); n = 0
+    while n < 8:
+        p = turn_page(A, B); m = bot_move(p)
+        if not m: break
+        n += 1; wait_same(A, B, 'online move %d %s' % (n, m['type']))
+    A.wait_for_timeout(800)
+    ok(not [x for x in RELAY.alerts[n0:] if 'Your turn' in x.get('title', '')], 'no turn alerts while the guest is looking at the game')
+    # B puts the phone away (page hidden): the pushes go again
+    B.evaluate('() => window.__hide(true)')
+    A.wait_for_function('() => !window.__NC.NET.here("B")', timeout=10000)
     n = 0
     while n < 30:
         p = turn_page(A, B); m = bot_move(p)
@@ -232,7 +245,7 @@ def t_online(pw, browser, srv, errors):
     B.wait_for_timeout(300)
     ok(B.query_selector('.bar2.bad [data-act=resend]') is not None, 'out-of-step warning with Resend shown')
     posts = RELAY.posts; B.click('.bar2.bad [data-act=resend]'); B.wait_for_timeout(600)
-    ok(RELAY.posts > posts, 'Resend republished the moves')
+    if not LIVE: ok(RELAY.posts > posts, 'Resend republished the moves')
     B.evaluate('() => { window.__NC.G.warn = null; }')
     # rematch: B gets an invite
     clear(A)
@@ -292,6 +305,8 @@ def t_link(pw, browser, srv, errors):
     gid = host_join(C, D, 'Cat', 'Dan')
     alerts_on(D); clear(D)
     C.wait_for_function('() => window.__NC.G.alert && window.__NC.G.alert.B', timeout=8000)
+    D.evaluate('() => window.__hide(true)')       # D is put away, so C's moves push alerts to it
+    C.wait_for_function('() => !window.__NC.NET.here("B")', timeout=10000)
     for k in range(10):
         bot_move(turn_page(C, D)); wait_same(C, D, 'link setup move %d' % k)
     while turn_page(C, D) is D: bot_move(D)       # make sure the last alert is the newest state
@@ -303,7 +318,7 @@ def t_link(pw, browser, srv, errors):
     ok('g=' + gid in cl and 's=B' in cl and 'h=A' in cl and 'a=Cat' in cl and 'b=Dan' in cl, 'alert link carries code, seat, host and names: ' + cl)
     ok(st(C)['hash'] in al['message'], 'alert carries the game check code')
     # open the link in a separate browser profile, like tapping the notification
-    browser2 = pw.chromium.launch()
+    browser2 = pw.chromium.launch(**LAUNCH)
     E = browser2.new_context(**PHONE); setup_context(E, srv.url)
     Ep = E.new_page(); watch_errors(Ep, 'E5', errors)
     Ep.goto(cl.replace('https://jeremyeic.github.io/nine-cairns/', srv.url))
@@ -330,7 +345,7 @@ def t_link(pw, browser, srv, errors):
 # ------------------------------------------------------------------------------------------
 # Sound: real ggwave chirps rendered to WAV in a browser, then fed to headless Chrome as its microphone.
 def make_wavs(pw, srv, jobs):
-    b = pw.chromium.launch(); ctx = b.new_context(); setup_context(ctx, srv.url); page = ctx.new_page()
+    b = pw.chromium.launch(**LAUNCH); ctx = b.new_context(); setup_context(ctx, srv.url); page = ctx.new_page()
     page.goto(srv.url); page.wait_for_function('() => typeof ggwave_factory === "function"')
     for texts, path in jobs:
         data = page.evaluate("""async texts => { const gg = await ggwave_factory(); const p = gg.getDefaultParameters(); p.sampleRateInp = 48000; p.sampleRateOut = 48000;
@@ -393,12 +408,37 @@ def t_sound(pw, browser, srv, errors):
     A.screenshot(path=os.path.join(SHOTS, 'ui-link.png'))
     cA.close()
 
-SECTIONS = [('engine', t_engine), ('local', t_local), ('online', t_online), ('upgrade', t_upgrade), ('homealerts', t_homealerts), ('link', t_link), ('sound', t_sound)]
+def t_relay(pw, browser, srv, errors):
+    """The game relay: a dropped connection comes back by itself and fetches only what it missed; a relay that has
+    forgotten the game (as on the switch from ntfy.sh, or after 30 quiet days) is refilled by the phone that reopens."""
+    cA, A = new_phone(pw, browser, srv, 'A6', errors); cB, B = new_phone(pw, browser, srv, 'B6', errors)
+    gid = host_join(A, B, 'Ana', 'Ben')
+    for k in range(6):
+        bot_move(turn_page(A, B)); wait_same(A, B, 'relay move %d' % k)
+    topic = A.evaluate('() => window.__NC.NET.topicOf(window.__NC.G.gid)')
+    ok(topic.startswith('cairns-' + gid + '-'), 'moves go to the game topic ' + topic)
+    ok(len(RELAY.sockets(topic)) == 2, 'both phones hold a socket: %d' % len(RELAY.sockets(topic)))
+    RELAY.drop(topic)
+    A.wait_for_function('() => window.__NC.NET.status === "online"', timeout=15000)
+    B.wait_for_function('() => window.__NC.NET.status === "online"', timeout=15000)
+    ok(len(RELAY.sockets(topic)) == 2, 'both reconnect after a dropped connection')
+    for k in range(6):
+        bot_move(turn_page(A, B)); wait_same(A, B, 'relay move after reconnect %d' % k)
+    # the relay forgets the game; B closes and reopens it: A answers B's catch-up request
+    RELAY.clear(); n = st(A)['moves']
+    B.reload(); B.wait_for_function('() => window.__NC && window.__NC.G && window.__NC.NET.status === "online"', timeout=15000); clear(B)
+    wait_same(A, B, 'reload after the relay forgot the game')
+    for k in range(4):
+        bot_move(turn_page(A, B)); wait_same(A, B, 'relay move after reload %d' % k)
+    ok(st(A)['moves'] > n, 'play continues after the relay forgot the game')
+    cA.close(); cB.close()
+
+SECTIONS = [('engine', t_engine), ('local', t_local), ('online', t_online), ('upgrade', t_upgrade), ('homealerts', t_homealerts), ('link', t_link), ('relay', t_relay), ('sound', t_sound)]
 if __name__ == '__main__':
     want = sys.argv[1:] or [n for n, _ in SECTIONS]
     srv = start_server(); errors = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(**LAUNCH)
         for name, fn in SECTIONS:
             if name not in want: continue
             t0 = time.time(); n0 = len(fails)
