@@ -1,5 +1,5 @@
 """Nine Cairns headless test suite. Build first (python3 build.py), then:  python test/run_all.py  [section ...]
-Sections: engine local online upgrade homealerts link relay sound   (default: all)
+Sections: engine local online upgrade homealerts link relay seat sound   (default: all)
 LIVE=https://jeremyeic.github.io/nine-cairns/ runs them against the published site and the real game relay.
 Uses test/mock_relay.py for the game relay and ntfy alerts (see harness.py) and a vendored copy of ggwave for the sound tests.
 Every console error or page error in any phone counts as a failure."""
@@ -270,6 +270,11 @@ def t_upgrade(pw, browser, srv, errors):
     gid = C2.evaluate('() => window.__NC.G.gid')
     cD, D = new_phone(pw, browser, srv, 'D', errors); clear(D)
     D.click('[data-act=joinnet]'); D.fill('#jcode', gid); D.click('[data-act=joingo]')
+    # the game already has moves, so the second phone asks which player it is; the guest seat is still open
+    D.wait_for_selector('[data-act=seatpick]', timeout=20000)
+    labels = D.locator('[data-act=seatpick]').all_inner_texts()
+    ok(any('Join as' in l for l in labels), 'upgrade: the second phone offers the open seat under its own name %s' % labels)
+    D.click('[data-act=seatpick][data-s=A]')
     D.wait_for_function('() => window.__NC.G && window.__NC.G.mySeat', timeout=8000)
     wait_same(C2, D, 'upgraded game caught up')
     ok(st(D)['mySeat'] == 'A' and st(C2)['mySeat'] == 'B', 'seats after upgrade')
@@ -433,7 +438,48 @@ def t_relay(pw, browser, srv, errors):
     ok(st(A)['moves'] > n, 'play continues after the relay forgot the game')
     cA.close(); cB.close()
 
-SECTIONS = [('engine', t_engine), ('local', t_local), ('online', t_online), ('upgrade', t_upgrade), ('homealerts', t_homealerts), ('link', t_link), ('relay', t_relay), ('sound', t_sound)]
+def t_seat(pw, browser, srv, errors):
+    """A phone that enters the code of a game already under way asks which player it is and takes over that side
+    (no new name, no new guest); a fresh invite still joins without asking; it also works after the relay forgot the game."""
+    cA, A = new_phone(pw, browser, srv, 'A7', errors); cB, B = new_phone(pw, browser, srv, 'B7', errors)
+    gid = host_join(A, B, 'Ana', 'Ben')
+    ok(st(B)['mySeat'] == 'B' and not B.query_selector('[data-act=seatpick]'), 'seat: a fresh invite joins as the guest without asking')
+    for k in range(5):
+        bot_move(turn_page(A, B)); wait_same(A, B, 'seat move %d' % k)
+    names = lambda p: p.evaluate('() => window.__NC.G.names')
+    def join_code(p, name):
+        clear(p); p.fill('#myname', name); p.click('[data-act=joinnet]'); p.fill('#jcode', gid); p.click('[data-act=joingo]')
+        p.wait_for_selector('[data-act=seatpick]', timeout=20000)
+        return p.locator('[data-act=seatpick]').all_inner_texts()
+    # a new phone with another name takes over Ana's side
+    cC, C = new_phone(pw, browser, srv, 'C7', errors); labels = join_code(C, 'Cyd')
+    ok(any('Ana' in l for l in labels) and any('Ben' in l for l in labels), 'seat: the picker names both players %s' % labels)
+    C.wait_for_timeout(1000); C.screenshot(path=os.path.join(SHOTS, 'seat-picker.png'))
+    C.click('[data-act=seatpick][data-s=A]')
+    C.wait_for_function('() => window.__NC.G.mySeat === "A"', timeout=10000)
+    wait_same(A, C, 'seat: new phone caught up')
+    ok(st(C)['role'] == 'host', 'seat: the new phone holds the host seat')
+    ok(names(A) == names(B) == names(C) == {'A': 'Ana', 'B': 'Ben'}, 'seat: names unchanged on every phone %s %s %s' % (names(A), names(B), names(C)))
+    cA.close(); clear(C)          # the old phone is gone: play on with the new one
+    for k in range(4):
+        bot_move(turn_page(C, B)); wait_same(C, B, 'seat: new phone and guest, move %d' % k)
+    if not LIVE:
+        # the relay forgets the game; one more phone takes over Ben's side while the others are open
+        RELAY.clear()
+        cD, D = new_phone(pw, browser, srv, 'D7', errors); labels = join_code(D, 'Dee')
+        ok(any('Ana' in l for l in labels) and any('Ben' in l for l in labels), 'seat: after the relay forgot, the picker still names both players %s' % labels)
+        D.click('[data-act=seatpick][data-s=B]')
+        D.wait_for_function('() => window.__NC.G.mySeat === "B"', timeout=10000)
+        wait_same(C, D, 'seat: replacement phone caught up after the relay forgot')
+        cB.close(); clear(D)
+        for k in range(4):
+            bot_move(turn_page(C, D)); wait_same(C, D, 'seat: two replacement phones, move %d' % k)
+        ok(names(C) == names(D) == {'A': 'Ana', 'B': 'Ben'}, 'seat: names still unchanged %s %s' % (names(C), names(D)))
+        cD.close()
+    else: cB.close()
+    cC.close()
+
+SECTIONS = [('engine', t_engine), ('local', t_local), ('online', t_online), ('upgrade', t_upgrade), ('homealerts', t_homealerts), ('link', t_link), ('relay', t_relay), ('seat', t_seat), ('sound', t_sound)]
 if __name__ == '__main__':
     want = sys.argv[1:] or [n for n, _ in SECTIONS]
     srv = start_server(); errors = []
