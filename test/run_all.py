@@ -1,5 +1,5 @@
 """Nine Cairns headless test suite. Build first (python3 build.py), then:  python test/run_all.py  [section ...]
-Sections: engine local online upgrade homealerts link relay seat sound   (default: all)
+Sections: engine local online upgrade homealerts link relay seat table races onephone sound   (default: all)
 LIVE=https://jeremyeic.github.io/nine-cairns/ runs them against the published site and the real game relay.
 Uses test/mock_relay.py for the game relay and ntfy alerts (see harness.py) and a vendored copy of ggwave for the sound tests.
 Every console error or page error in any phone counts as a failure."""
@@ -22,8 +22,9 @@ def clear(page):
         did = False
         for sel in CLEAR:
             if page.query_selector(sel):
-                try: page.click(sel, timeout=1500); did = True; break
-                except Exception: pass
+                did = True
+                try: page.click(sel, timeout=1500); break
+                except Exception: pass        # a busy Mac: try again
         if not did: break
 
 ST = """() => { const N = window.__NC, S = N.S, G = N.G; return S ? {phase:S.phase, turn:S.turn, v:S.v, moves:G.moves.length, hash:N.P.stateHash(S),
@@ -79,7 +80,7 @@ def bot_move(page, undo=0.0):
         else: zone(m['f'])
     elif t == 'ambush': hand(68); bcard(m['t'])
     elif t == 'turncoat': hand(69); bcard(m['t']); zone(m['f'])
-    elif t == 'pass': click(page, '.turnbar [data-act=pass]')
+    elif t == 'pass': page.wait_for_timeout(650); click(page, '.turnbar [data-act=pass]')     # right after the other's pass a tap is taken for a double tap
     elif t == 'undo':
         v0 = page.evaluate('() => window.__NC.S.v')
         for _ in range(2):
@@ -238,11 +239,14 @@ def t_online(pw, browser, srv, errors):
     ok(ha['hash'] == hb['hash'] and not ha['warn'] and not hb['warn'], 'game check codes match, no warnings')
     end_alerts = [x for x in RELAY.alerts if x.get('topic') == 'nca-' + bkey and 'Nine Cairns' in x.get('title', '') and 'Your turn' not in x.get('title', '') and 'test' not in x.get('title', '')]
     ok((len(end_alerts) >= 1) == (last is A), 'game-end alert sent only by the phone that ended the game (%d, ended by %s)' % (len(end_alerts), 'A' if last is A else 'B'))
-    # mismatch warning: B gets a conflicting copy of move 1
+    # mismatch warning: by sound there is no shared log, so a conflicting copy of move 1 is a real disagreement. (Online the
+    # first copy in the log counts and a later one is ignored: no warning.)
     clear(B)
     if B.query_selector('[data-act=closeover]'): B.click('[data-act=closeover]')
-    B.evaluate("() => { const G = window.__NC.G; const alt = G.moves[0] === 'n' ? 'dt' : 'n'; window.__NC.onText('M' + G.gid + '00' + alt + '0', 'internet'); }")
-    B.wait_for_timeout(300)
+    conflict = "via => { const G = window.__NC.G; const alt = G.moves[0] === 'n' ? 'dt' : 'n'; window.__NC.onText('M' + G.gid + '00' + alt + '0', via); }"
+    B.evaluate(conflict, 'internet'); B.wait_for_timeout(300)
+    ok(B.query_selector('.bar2.bad') is None and st(B)['hash'] == hb['hash'], 'online, a late copy of a settled move changes nothing')
+    B.evaluate(conflict, 'sound'); B.wait_for_timeout(300)
     ok(B.query_selector('.bar2.bad [data-act=resend]') is not None, 'out-of-step warning with Resend shown')
     posts = RELAY.posts; B.click('.bar2.bad [data-act=resend]'); B.wait_for_timeout(600)
     if not LIVE: ok(RELAY.posts > posts, 'Resend republished the moves')
@@ -479,7 +483,180 @@ def t_seat(pw, browser, srv, errors):
     else: cB.close()
     cC.close()
 
-SECTIONS = [('engine', t_engine), ('local', t_local), ('online', t_online), ('upgrade', t_upgrade), ('homealerts', t_homealerts), ('link', t_link), ('relay', t_relay), ('seat', t_seat), ('sound', t_sound)]
+# ------------------------------------------------------------------------------------------
+# The table device, two devices for one player, and races.
+ACT = "a => { const X = window.__NC, n = X.G.moves.length; X.act(a); return X.G.moves.length > n; }"
+def eng(page, kind):     # one legal move of a kind, straight through act(): 'war' a warrior, 't' / 'x' a draw
+    return page.evaluate("""k => { const X = window.__NC, L = X.E.legal(X.S), m = k === 'war' ? L.find(a => a.type === 'play' && a.c < 60) : L.find(a => a.type === 'draw' && a.d === k);
+      if (!m) return null; X.act(m); return m; }""", kind)
+# Everything private that the table device's page shows, in its text, labels or marks (none: []).
+HIDDEN = """() => { const X = window.__NC, S = X.S, out = [], said = S.log.map(l => l.t).join(' | ');
+  const all = X.ui.sheet && ['rules', 'deck', 'primer'].includes(X.ui.sheet.k);      // these name every tactic
+  const attrs = [...document.querySelectorAll('#app *, #layer *, #fx *')].flatMap(e => [...e.attributes].map(a => a.name + '=' + a.value));
+  const text = ['#app', '#layer', '#fx'].map(q => document.querySelector(q).textContent).join(' ') + ' ' + attrs.join(' ; ');
+  if (!all) for (const c of [...S.hand.A, ...S.hand.B, ...S.deck, ...S.tdeck]){ const n = X.E.cname(c);
+    if (new RegExp('(^|[^A-Za-z0-9])' + n + '(?![A-Za-z0-9])').test(text) && !said.includes(n)) out.push(n);
+    if (attrs.some(a => a === 'data-c=' + c || a === 'data-k=c' + c || a.endsWith('=#tc-' + c))) out.push('marks ' + n); }
+  for (const q of ['.hand', '.sug', '.selbar', '.zone.can', '.card.pick', '.card.sel', '.gate', '.recap']) if (document.querySelector(q)) out.push(q);
+  return out; }"""
+def table_join(T, gid):
+    clear(T); T.click('[data-act=astable]'); T.fill('#jcode', gid); T.click('[data-act=joingo]')
+    T.wait_for_function('() => window.__NC.G && window.__NC.G.table && window.__NC.G.hostSeat', timeout=8000)
+def watch_flash(page):
+    page.evaluate("""() => { window.__fl = 0; if (window.__flw) return; window.__flw = 1;
+      new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('turnflash')) window.__fl++; }))).observe(document.querySelector('#fx'), {childList:true}); }""")
+
+def t_table(pw, browser, srv, errors):
+    RELAY.alerts.clear()
+    cA, A = new_phone(pw, browser, srv, 'A8', errors); cB, B = new_phone(pw, browser, srv, 'B8', errors)
+    cT, T = new_phone(pw, browser, srv, 'T8', errors); T.set_viewport_size({'width': 1180, 'height': 820})
+    clear(A); A.fill('#myname', 'Ana'); A.click('[data-act=hostnet]'); clear(A); gid = A.evaluate('() => window.__NC.G.gid')
+    table_join(T, gid)            # the table may come first
+    ok(T.query_selector('.scrim, .toast, .gate') is None, 'table: nothing covers it')
+    T.wait_for_timeout(300); ok(not A.evaluate('() => window.__NC.G.joined'), 'table: takes no seat')
+    clear(B); B.fill('#myname', 'Ben'); B.click('[data-act=joinnet]'); B.fill('#jcode', gid); B.click('[data-act=joingo]')
+    B.wait_for_function('() => window.__NC.G && window.__NC.G.mySeat === "B"', timeout=8000)
+    T.wait_for_function('() => window.__NC.S.names.B === "Ben"', timeout=8000)
+    ok(T.evaluate('() => [window.__NC.G.names.A, window.__NC.G.mySeat]') == ['Ana', None], 'table: knows both names, has no seat')
+    alerts_on(B); clear(B); bkey = prefs(B)['alertKey']
+    T.wait_for_function('() => (window.__NC.G.alert || {}).B', timeout=8000)
+    A.wait_for_timeout(6000); clear(A); clear(B); watch_flash(A); watch_flash(B)
+    # Ana plays a card on her phone and draws on the table
+    ok(T.evaluate("() => !window.__NC.canAct() && !document.querySelector('.turnbar [data-act=draw], .turnbar [data-act=pass]')"), 'table: a card is played on the phone')
+    ok(T.evaluate(ACT, {'type': 'play', 'c': A.evaluate('() => window.__NC.S.hand.A[0]'), 'f': 0}) is False, 'table: act() refuses a card from a hand')
+    eng(A, 'war'); wait_same(A, T, 'table: sees the card')
+    ok(T.evaluate(HIDDEN) == [], 'table: nothing private %s' % T.evaluate(HIDDEN))
+    B.evaluate('() => window.__hide(true)'); T.wait_for_function('() => !window.__NC.NET.here("B")', timeout=10000); n0 = len(RELAY.alerts)
+    T.click('#deck-t'); wait_same(A, T, 'table: drew on it'); wait_same(A, B, 'table: the draw reached everyone'); A.wait_for_timeout(500)
+    al = [x for x in RELAY.alerts[n0:] if x.get('topic') == 'nca-' + bkey]
+    ok(len(al) == 1 and 'Your turn' in al[0]['title'] and 'Ana sends' in al[0]['message'] and 's=B' in al[0]['click'], 'table: sends the next player’s turn alert, once: %s' % al)
+    B.evaluate('() => window.__hide(false)')
+    ok(A.evaluate('() => window.__fl === 0 && !window.__NC.ui.recap'), 'table: no flash or recap on the phone of the player who drew there')
+    ok(B.evaluate('() => window.__fl === 1 && !!window.__NC.ui.recap'), 'table: the other player gets both')
+    clear(B)
+    # take back: only the table's own last move, signed by the player whose move it was
+    T.click('.turnbar [data-act=undo]'); T.click('[data-act=doundo]'); wait_same(A, T, 'table: took back')
+    ok(T.evaluate('() => window.__NC.G.moves.at(-1)') == 'uA', 'table: the take-back is Ana’s')
+    wait_same(A, B, 'table: take-back everywhere'); A.wait_for_timeout(300)
+    ok(A.evaluate('() => window.__fl === 0') and st(A)['actor'] == 'A', 'table: her turn again, without a flash')
+    ok(T.query_selector('.turnbar [data-act=undo]') is None, 'table: one take-back')
+    eng(A, 'war'); wait_same(A, T, 'table: next card'); ok(T.query_selector('.turnbar [data-act=undo]') is None, 'table: can’t take back a phone’s move')
+    # phone and table draw at the same moment, from different decks: the first in the log counts, everywhere
+    RELAY.lag = 0.3
+    for k in range(4):
+        p = {'A': A, 'B': B}[st(T)['actor']]; wait_same(p, T, 'table: before the race')
+        if k: eng(p, 'war'); wait_same(p, T, 'table: race card')
+        i = st(T)['moves']
+        one, two = (T, p) if k % 2 else (p, T)
+        one.evaluate("() => { window.__NC.act({type:'draw', d:'x'}); }"); two.evaluate("() => { window.__NC.act({type:'draw', d:'t'}); }")
+        A.wait_for_timeout(1500); wait_same(A, T, 'table: race %d' % k); wait_same(A, B, 'table: race %d, both phones' % k)
+        ok(st(A)['moves'] == i + 1, 'table: race %d is one draw' % k)
+        kept = T.evaluate('() => window.__NC.G.moves.at(-1)') == ('dx' if one is T else 'dt')
+        ok((T.query_selector('.turnbar [data-act=undo]') is not None) == kept, 'table: take-back only if its own draw counted (race %d, %s)' % (k, kept))
+        clear(A); clear(B); clear(T)
+    RELAY.lag = 0
+    # one phone for both players, with the table: a hand never shows before the phone has been passed on
+    gate = lambda p: p.evaluate("() => (document.querySelector('.gate h2') || {}).textContent || ''")
+    for _ in range(6):
+        if st(A)['actor'] == 'B' and st(A)['phase'] == 'play': break
+        p = {'A': A, 'B': B}[st(A)['actor']]; clear(p); eng(p, 'war') if st(p)['phase'] == 'play' else eng(p, 't'); wait_same(A, B, 'table: to Ben’s turn')
+    clear(A); A.click('[data-act=menu]'); A.click('[data-act=onephone]')
+    ok(gate(A) == 'Pass to Ben' and A.query_selector('#hand [data-act=hcard]') is None, 'one phone for both on Ben’s turn: the pass screen first')
+    clear(A); eng(A, 'war'); T.wait_for_function('() => window.__NC.S.phase === "draw"', timeout=8000); T.click('#deck-t'); wait_same(A, T, 'table: drew for one phone')
+    ok(gate(A) == 'Pass to Ana' and A.query_selector('#hand [data-act=hcard]') is None, 'one phone for both: the pass screen also when the table made the move')
+    clear(A); A.click('[data-act=menu]'); A.click('[data-act=twophones]'); wait_same(A, B, 'table: two phones again'); clear(A); clear(B)
+    # play on; every sheet of the table shows only public things
+    n = 0; idle = 0
+    while not st(A)['over'] and n < 400 and idle < 300:
+        d = rng.choice([A, B, T])
+        m = d.evaluate("""r => { const X = window.__NC; if (!X.canAct()) return null; let L = X.E.legal(X.S); if (X.G.table) L = L.filter(X.tableMay); if (!L.length) return null; X.act(L[Math.floor(r * L.length)]); return 1; }""", rng.random())
+        n += 1 if m else 0; idle = 0 if m else idle + 1
+        if not m: d.wait_for_timeout(20); continue
+        if n % 6 == 0:
+            wait_same(A, T, 'table: move %d' % n, 12000); h = T.evaluate(HIDDEN); ok(h == [], 'table: nothing private at move %d: %s' % (n, h))
+        if n == 40:
+            wait_same(A, T, 'table: before its sheets'); T.wait_for_timeout(300)
+            for sel in ['#band-A', '#band-B', '[data-act=discards]', '.cairn[data-f="3"]', '[data-act=bcard]', '[data-act=log]', '[data-act=menu]', '.top [data-act=link]']:
+                T.evaluate('q => document.querySelector(q).click()', sel); h = T.evaluate(HIDDEN)
+                ok(T.query_selector('.sheet') is not None and h == [], 'table: %s shows only public things: %s' % (sel, h)); T.evaluate("() => document.querySelector('.sheet [data-act=close]').click()")
+            T.click('[data-act=menu]'); T.wait_for_timeout(200)
+            ok(T.query_selector('.sheet [data-act=onephone], .sheet [data-act=takeover], .sheet [data-act=askrematch], .sheet [data-act=alerts], .sheet [data-act=rename]') is None, 'table: no seat actions in its menu'); clear(T)
+    ok(idle < 300, 'table: someone can always move %s' % [(st(p), p.evaluate('() => [window.__NC.canAct(), window.__NC.NET.status, window.__NC.G.table, window.__NC.G.moved]')) for p in ((A, B, T) if idle >= 300 else ())])
+    wait_same(A, T, 'table: at the end', 12000); wait_same(A, B, 'table: at the end, both phones')
+    ok(st(T)['over'], 'table: game finished'); T.wait_for_timeout(800)
+    ok(T.query_selector('.banner h2') is not None and T.query_selector('[data-act=rematch]') is None and T.evaluate(HIDDEN) == [], 'table: shows the result, and still no hand')
+    # it reopens by itself as the table; the next game is one tap away and it stays the table
+    T.reload(); T.wait_for_function('() => window.__NC && window.__NC.G && window.__NC.NET.status === "online"', timeout=15000)
+    ok(T.evaluate('() => !!window.__NC.G.table && !window.__NC.G.mySeat && window.__NC.S.phase === "over"'), 'table: reopened as the table')
+    A.evaluate("() => { const b = document.querySelector('[data-act=rematch]') || (document.querySelector('[data-act=showover]').click(), document.querySelector('[data-act=rematch]')); b.click(); }")
+    T.wait_for_selector('[data-act=invjoin]', timeout=8000); T.evaluate("() => document.querySelector('[data-act=invjoin]').click()"); T.wait_for_timeout(500)
+    ok(T.evaluate('() => window.__NC.G.gid') == A.evaluate('() => window.__NC.G.gid') and T.evaluate('() => !!window.__NC.G.table && !window.__NC.G.mySeat') and not A.evaluate('() => window.__NC.G.joined'), 'table: followed to the new game, still no seat')
+    cA.close(); cB.close(); cT.close()
+
+def t_races(pw, browser, srv, errors):
+    cA, A = new_phone(pw, browser, srv, 'A9', errors); cB, B = new_phone(pw, browser, srv, 'B9', errors)
+    gid = host_join(A, B, 'Ana', 'Ben')
+    for k in range(4): bot_move(turn_page(A, B)); wait_same(A, B, 'races move %d' % k)
+    # an open take-back closes when the other player moves under it
+    p = turn_page(A, B); q = B if p is A else A
+    while st(p)['phase'] != 'play': bot_move(p)
+    p = turn_page(A, B); q = B if p is A else A
+    clear(q); q.click('.turnbar [data-act=undo]'); ok(q.query_selector('[data-act=doundo]') is not None, 'races: take-back asked')
+    eng(p, 'war'); wait_same(A, B, 'races: moved meanwhile'); ok(q.query_selector('[data-act=doundo]') is None, 'races: the question closed when the game moved on')
+    # both start a new game at the same moment: both end up in the one that was first
+    for x in (A, B):
+        clear(x); x.click('[data-act=menu]'); x.click('[data-act=askrematch]')
+    RELAY.lag = 0.3
+    for x in (A, B): x.evaluate("() => { document.querySelector('[data-act=confirmok]').click(); }")
+    A.wait_for_timeout(300); g1, g2 = [x.evaluate('() => window.__NC.G.gid') for x in (A, B)]; RELAY.lag = 0
+    ok(g1 != g2, 'races: crossed new games')
+    A.wait_for_function('() => window.__NC.G.joined || window.__NC.G.role === "join"', timeout=15000); A.wait_for_timeout(1000)
+    g1, g2 = [x.evaluate('() => window.__NC.G.gid') for x in (A, B)]
+    ok(g1 == g2, 'races: one game for both %s %s' % (g1, g2))
+    ok(st(A)['mySeat'] != st(B)['mySeat'] and A.evaluate('() => Object.values(window.__NC.G.names).sort().join()') == 'Ana,Ben', 'races: seats and names kept')
+    for k in range(4): bot_move(turn_page(A, B)); wait_same(A, B, 'races: new game move %d' % k)
+    # a second device of the same player goes to the new game as that player, and an invite stays with its own game
+    host = A if st(A)['role'] == 'host' else B; guest = B if host is A else A; hs = st(host)['mySeat']
+    cC, C = new_phone(pw, browser, srv, 'C9', errors); clear(C); C.click('[data-act=joinnet]'); C.fill('#jcode', g1); C.click('[data-act=joingo]')
+    C.wait_for_selector('[data-act=seatpick]', timeout=20000); C.click('[data-act=seatpick][data-s=%s]' % hs); wait_same(host, C, 'races: second device')
+    clear(host); host.click('[data-act=menu]'); host.click('[data-act=askrematch]'); host.click('[data-act=confirmok]')
+    C.wait_for_selector('[data-act=invjoin]', timeout=8000); guest.wait_for_selector('[data-act=invjoin]', timeout=8000)
+    clear(guest); guest.click('[data-act=menu]'); guest.click('[data-act=home]'); guest.click('[data-act=local]'); guest.wait_for_timeout(300)
+    ok(guest.query_selector('[data-act=invjoin]') is None, 'races: the invite does not follow into another game')
+    C.click('[data-act=invjoin]'); C.wait_for_timeout(600)
+    ok(st(C)['mySeat'] == hs and st(C)['gid'] == st(host)['gid'] and not host.evaluate('() => window.__NC.G.joined'), 'races: the second device keeps the seat')
+    cA.close(); cB.close(); cC.close()
+
+def t_onephone(pw, browser, srv, errors):
+    ctx, page = new_phone(pw, browser, srv, 'one', errors); clear(page)
+    page.fill('#myname', 'Ana'); page.click('#homealerts'); page.click('[data-act=talerts]'); clear(page)
+    ok(page.input_value('#myname') == 'Ana', 'one phone: a typed name survives the home screen redrawing')
+    page.click('[data-act=local]'); clear(page)
+    top = page.evaluate("() => { const c = document.querySelector('#hand .card'), a = c.getBoundingClientRect(), b = c.querySelector('.cb').getBoundingClientRect(); return Math.round(b.top - a.top); }")
+    ok(top <= 1, 'one phone: the band with the number is at the top of a card (%s px down)' % top)
+    # with "Turn the field" off, the second player still gets their own hand
+    page.click('[data-act=menu]'); page.click('[data-act=pref][data-p=flip]'); clear(page)
+    eng(page, 'war'); eng(page, 't'); page.wait_for_timeout(200); clear(page)
+    mine = page.evaluate("() => [...document.querySelectorAll('#hand [data-act=hcard]')].map(e => +e.dataset.c).join() === window.__NC.S.hand.B.join()")
+    ok(mine, 'one phone: field not turning, the second player sees their hand')
+    v = st(page)['v']; bot_move(page); ok(st(page)['v'] > v, 'one phone: and plays from it')
+    # reopening shows the pass screen, not the hand
+    page.reload(); page.wait_for_function('() => window.__NC && window.__NC.G'); page.wait_for_timeout(300)
+    ok(page.query_selector('.gate') is not None and page.query_selector('#hand [data-act=hcard]') is None, 'one phone: reopened on the pass screen')
+    clear(page)
+    while st(page)['phase'] != 'play': bot_move(page)
+    clear(page); page.click('[data-act=menu]'); page.click('[data-act=pref][data-p=gate]'); clear(page)
+    page.evaluate("() => { const S = window.__NC.S; S.hand.A = [60, 61]; S.hand.B = [62, 63]; }"); page.click('[data-act=menu]'); page.click('[data-act=pref][data-p=recap]'); clear(page)
+    page.evaluate("() => { document.querySelector('[data-act=pass]').click(); const b = document.querySelector('[data-act=pass]'); if (b) b.click(); }"); page.wait_for_timeout(100)
+    ok(not st(page)['over'], 'one phone: a double tap on Pass does not pass for both players')
+    page.wait_for_timeout(700); page.click('[data-act=pass]'); ok(st(page)['over'], 'one phone: the second pass, a moment later, ends the game')
+    # a sheet keeps its place and open parts while the page redraws behind it
+    clear(page); page.evaluate("() => { const b = document.querySelector('[data-act=closeover]'); if (b) b.click(); }"); page.click('[data-act=rules]'); page.locator('.sheet summary').nth(4).click(); page.evaluate("() => { document.querySelector('.sheet').scrollTop = 150; window.__NC.ui.toastQ.push({t:'x', p:'y'}); }")
+    page.evaluate("() => { const b = document.createElement('button'); b.dataset.act = 'toastok'; document.body.appendChild(b); b.click(); b.remove(); }")
+    ok(page.evaluate("() => document.querySelector('.sheet').scrollTop === 150 && document.querySelectorAll('.sheet details[open]').length === 2 && !!document.querySelector('.scrim.still')"), 'one phone: the rules sheet keeps its place when the page redraws')
+    ctx.close()
+
+SECTIONS = [('engine', t_engine), ('local', t_local), ('online', t_online), ('upgrade', t_upgrade), ('homealerts', t_homealerts), ('link', t_link), ('relay', t_relay), ('seat', t_seat), ('table', t_table), ('races', t_races), ('onephone', t_onephone), ('sound', t_sound)]
 if __name__ == '__main__':
     want = sys.argv[1:] or [n for n, _ in SECTIONS]
     srv = start_server(); errors = []

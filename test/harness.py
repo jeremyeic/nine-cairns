@@ -72,7 +72,8 @@ def setup_context(ctx, url):
     relay = SRV_RELAY[0]
     ctx.add_init_script("""(base => {
       window.__RELAY = base;
-      const fix = u => typeof u === 'string' ? u.replace('https://ntfy.sh/', base + '/') : u;
+      // the service worker leaves the real relay alone (by its name) but would cache this one's history, so each read gets its own address
+      const fix = u => typeof u === 'string' ? u.replace('https://ntfy.sh/', base + '/').replace('/json?', () => '/json?_=' + Math.random() + '&') : u;
       const F = window.fetch; window.fetch = (u, o) => F(fix(u), o);
     })(%s);""" % json.dumps(relay) + hide)
 
