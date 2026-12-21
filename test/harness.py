@@ -66,6 +66,7 @@ def setup_context(ctx, url):
       Object.defineProperty(document, 'hidden', {configurable:true, get:() => !!h}); document.dispatchEvent(new Event('visibilitychange')); };"""
     if LIVE:
         ctx.route('https://ntfy.sh/**', _fake_ntfy)
+        ctx.route('https://game-relay.jeremyeichhorn.workers.dev/alert', _fake_ntfy)
         ctx.add_init_script(hide)
         return
     relay = SRV_RELAY[0]
