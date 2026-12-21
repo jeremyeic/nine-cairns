@@ -1446,6 +1446,7 @@ function homeHTML(){
 
 // ---------- overlays (modal layer) ----------
 function renderLayer(){
+  nearPrimer();
   const L = $('#layer'); let h = '';
   if (S && !ui.home){
     h += turnbarHTML();
@@ -2020,6 +2021,14 @@ function refreshSync(){ const el = document.querySelector('.syncw'); if (el) el.
 
 // ---------- events ----------
 function openSheet(s){ ui.sheet = s; renderLayer(); }
+// In the app the tutorial waits for your first game (on the home screen it would cover ‹ All games). Hosting and
+// one-device games open it themselves; this shows it to someone whose first game is a friend's, once it's on screen
+// and nothing else is (a notice such as "Connected", the pass-the-device screen).
+// It waits a moment and looks again, since a notice often comes just after the game appears.
+let nearPrimerT = 0;
+const nearPrimerDue = () => NEAR.on && prefs.coach && !prefs.seen.primer && !ui.sheet && !ui.home && S && G && G.mySeat && !ui.gate && !ui.toastQ.length && S.phase !== 'over';
+function nearPrimer(){ if (nearPrimerT || !nearPrimerDue()) return;
+  nearPrimerT = setTimeout(() => { nearPrimerT = 0; if (!nearPrimerDue()) return; prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); }, 700); }
 function closeSheet(){ ui.sheet = null; renderLayer(); }
 function saveName(){ const el = $('#myname'); if (el){ myName = P.cleanName(el.value); LS.set('name', myName); } const e2 = $('#name2'); if (e2) LS.set('name2', P.cleanName(e2.value) || 'Player 2'); }
 function hostGame(via){
