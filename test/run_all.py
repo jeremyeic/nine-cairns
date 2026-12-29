@@ -1,5 +1,5 @@
 """Nine Cairns headless test suite. Build first (python3 build.py), then:  python test/run_all.py  [section ...]
-Sections: engine local online upgrade homealerts link relay seat table races onephone appdelete sound   (default: all)
+Sections: engine local online upgrade homealerts link relay seat table races onephone appdelete appname sound   (default: all)
 LIVE=https://jeremyeic.github.io/nine-cairns/ runs them against the published site and the real game relay.
 Uses test/mock_relay.py for the game relay and ntfy alerts (see harness.py) and a vendored copy of ggwave for the sound tests.
 Every console error or page error in any phone counts as a failure."""
@@ -684,7 +684,7 @@ def changed(a, b):
     return sorted(k for k in set(a) | set(b) if val(a, k) != val(b, k))
 
 def t_appdelete(pw, browser, srv, errors):
-    ctx = browser.new_context(**PHONE); setup_context(ctx, srv.url); ctx.add_init_script(APP_STUB)
+    ctx = browser.new_context(**PHONE); setup_context(ctx, srv.url); ctx.add_init_script(APP_STUB); ctx.add_init_script("window.__appPlayer = {name: 'Rosalind'};")
     page = ctx.new_page(); mine = []; watch_errors(page, 'app', mine)
     J = page.evaluate
     def sent(op=None): return [m for m in J('() => window.__sent') if op is None or (m[1] or {}).get('op') == op]
@@ -766,6 +766,7 @@ def t_appdelete(pw, browser, srv, errors):
     missing = []; page.on('response', lambda r: r.status == 404 and missing.append(r.url))
     page.goto(srv.url + 'icon-192.png'); before = J(STORE)          # a page of the game's origin that runs nothing
     page.goto(srv.url + '?applist=1'); page.wait_for_timeout(1500); lst = J(STORE); posts = sent(); count = J('() => window.__count')
+    ok(json.loads(before.get('cairns.name') or '""') == 'Ana', "applist: the app's name is not applied there %s" % before.get('cairns.name'))
     ok(lst == before, 'applist: writes nothing %s' % [k for k in set(lst) | set(before) if lst.get(k) != before.get(k)])
     ok(len(posts) == 1 and posts[0][1].get('op') == 'ongoing' and posts[0][1].get('canDelete') is True, 'applist: posts the list once, with canDelete %s' % posts)
     ok(not started(count) and not J('() => window.__NC') and not J('() => document.getElementById("app").innerHTML.trim()'), 'applist: starts nothing %s' % count)
@@ -799,7 +800,53 @@ def t_appdelete(pw, browser, srv, errors):
     ok(b not in W.evaluate('() => window.__NC.games') and W.query_selector('[data-act=gopen][data-g="%s"]' % b) is None and W.evaluate('() => window.__NC.ui.home'), 'website: the ✕ deletes after its question')
     cW.close()
 
-SECTIONS = [('engine', t_engine), ('local', t_local), ('online', t_online), ('upgrade', t_upgrade), ('homealerts', t_homealerts), ('link', t_link), ('relay', t_relay), ('seat', t_seat), ('table', t_table), ('races', t_races), ('onephone', t_onephone), ('appdelete', t_appdelete), ('sound', t_sound)]
+def t_appname(pw, browser, srv, errors):
+    """Pocket Table's one name for every game (games-ios docs/LAYOUT.md 6): window.__appPlayer, the appplayer event, op 'name'."""
+    ctx = browser.new_context(**PHONE); setup_context(ctx, srv.url); ctx.add_init_script(APP_STUB); ctx.add_init_script("window.__appPlayer = {name: ''};")
+    page = ctx.new_page(); watch_errors(page, 'name', errors)
+    J = page.evaluate
+    def names(): return [m[1]['name'] for m in J('() => window.__sent') if m[1].get('op') == 'name']
+    def saved(): return json.loads(J("() => localStorage.getItem('cairns.name')") or '""')
+    def change(sel, v):       # typed into a box, then the box is left (the other player's box may be folded away)
+        J('([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event("input", {bubbles: true})); e.dispatchEvent(new Event("change", {bubbles: true})); }', [sel, v])
+    def app_name(n): J('n => { window.__appPlayer = {name: n}; window.dispatchEvent(new Event("appplayer")); }', n)
+    def home(): clear(page); page.click('[data-act=menu]'); page.click('.sheet [data-act=home]'); page.wait_for_function('() => window.__NC.ui.home'); clear(page)
+    def start(): page.wait_for_function('() => window.__NC'); page.wait_for_timeout(300); clear(page)
+    # the app has no name, nor has the game
+    page.goto(srv.url); start()
+    ok(names() == [] and page.input_value('#myname') == '', 'name: nothing to tell at first %s' % names())
+    change('#myname', 'Ana'); ok(names() == ['Ana'] and saved() == 'Ana', 'name: the player names themself: the app hears it %s' % names())
+    page.click('[data-act=local]'); clear(page)
+    ok(names() == ['Ana'] and 'Ana' in J('() => Object.values(window.__NC.G.names)'), 'name: starting a game with it tells nothing more %s' % names())
+    page.click('[data-act=menu]'); page.fill('#rnB', 'Zed'); page.click('[data-act=rename]'); clear(page)
+    ok(names() == ['Ana'] and J('() => window.__NC.G.names.B') == 'Zed', 'name: renaming the players of a one-device game tells nothing %s' % names())
+    home(); change('#name2', 'Bo'); ok(names() == ['Ana'], "name: the other player's box tells nothing %s" % names())
+    page.reload(); start()
+    ok(names() == ['Ana'], 'name: while the app has none, the saved name is told once at start %s' % names())
+    # now the app has a name: cleaned and shortened as the name box does, saved, nothing told back
+    ctx.add_init_script("window.__appPlayer = {name: 'Rosalind Q!'};"); page.reload(); start()
+    if J('() => !window.__NC.ui.home'): home()
+    ok(page.input_value('#myname') == 'Rosalind' and saved() == 'Rosalind', "name: the app's name fills the name box, cleaned and shortened %s" % [page.input_value('#myname'), saved()])
+    ok(names() == [], 'name: and nothing is told back %s' % names())
+    page.click('[data-act=local]'); clear(page)
+    ok(J('() => window.__NC.G.names.A') == 'Rosalind', 'name: a new game is under it %s' % J('() => window.__NC.G.names'))
+    app_name('Mo-2 ok')
+    ok(saved() == 'Mo-2 ok' and names() == [], 'name: a new app name is saved at once %s' % [saved(), names()])
+    ok(J('() => window.__NC.G.names.A') == 'Rosalind', 'name: a game already started keeps its names')
+    home(); ok(page.input_value('#myname') == 'Mo-2 ok', 'name: the home screen shows the new name')
+    app_name('Una'); ok(page.input_value('#myname') == 'Una' and saved() == 'Una', 'name: a name box on screen follows it')
+    app_name(''); ok(page.input_value('#myname') == 'Una' and saved() == 'Una' and names() == [], 'name: an empty app name changes nothing')
+    page.click('[data-act=hostnear]'); clear(page)
+    ok(J('() => window.__NC.G.names[window.__NC.G.hostSeat]') == 'Una' and names() == [], 'name: hosting nearby uses it %s' % [J('() => window.__NC.G.names'), names()])
+    home(); change('#myname', ' Tess*#'); ok(names() == ['Tess'] and saved() == 'Tess', 'name: the player changes it in the game: the app hears it cleaned %s' % names())
+    page.click('[data-act=local]'); clear(page); ok(names() == ['Tess'], 'name: told once %s' % names())
+    ctx.close()
+    # the website: no app, so no name from it, and the typed name is saved as before
+    cW, W = new_phone(pw, browser, srv, 'webname', errors); clear(W); W.fill('#myname', 'Ana'); W.click('[data-act=local]'); clear(W)
+    ok(json.loads(W.evaluate("() => localStorage.getItem('cairns.name')")) == 'Ana' and W.evaluate('() => window.__NC.G.names.A') == 'Ana', 'name: the website saves the typed name as before')
+    cW.close()
+
+SECTIONS = [('engine', t_engine), ('local', t_local), ('online', t_online), ('upgrade', t_upgrade), ('homealerts', t_homealerts), ('link', t_link), ('relay', t_relay), ('seat', t_seat), ('table', t_table), ('races', t_races), ('onephone', t_onephone), ('appdelete', t_appdelete), ('appname', t_appname), ('sound', t_sound)]
 if __name__ == '__main__':
     want = sys.argv[1:] or [n for n, _ in SECTIONS]
     srv = start_server(); errors = []
