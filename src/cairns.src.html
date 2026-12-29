@@ -25,6 +25,9 @@ IDEA: a slate table under a peat-smoke sky; nine stone cairns in a line; warrior
 PICTURE: the line of cairns with both war-bands stacked toward it, each cairn sliding to the side that claims it.
 COLOUR and TYPE: slate and moss ground, granite stones, parchment cards; six clan colours each with its own sigil; gold for player 1, frost blue for player 2. Uncial for the title, Alegreya SC heads, Alegreya Sans body.
 LAYOUT: one phone-first column (max 600px): rival band, coach, the field of nine, your band, your hand and the decks, turn bar.
+  Big screens: held upright from 760 wide, one wider column with a bigger field and hand; held sideways from 900 wide, the
+  field and your hand on the left, the bands, coach and decks beside them; the home screen in two columns from 900.
+  An iPhone Duo's clock corner is kept clear.
 */
 :root{color-scheme:dark;
 --bg:#2a3a37;--bg2:#1b2624;--deep:#0f1716;--stone:#8d948f;--stone2:#5d655f;
@@ -40,12 +43,17 @@ body{color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overfl
 html,body,*{touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
-.wrap{max-width:600px;margin:0 auto;padding:0 8px 100px;position:relative}
+.wrap{max-width:var(--wrapw);margin:0 auto;padding:0 8px 100px;position:relative}
+/* Pocket Table on an iPhone Duo: the clock and wifi sit in the top right corner, --sbox-r wide and --sbox-h tall
+   (0 everywhere else; games-ios/docs/LAYOUT.md). --cr is how far the right edge of the page's content reaches into it.
+   Both are on body, so body.table's own --wrapw counts too. */
+body{--wrapw:600px;--cr:max(0px,calc(var(--sbox-r,0px) - max(0px,(100vw - var(--wrapw)) / 2) - 8px))}
 .knot{height:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10'%3E%3Cpath d='M0 5c4-6 10-6 14 0s10 6 14 0M0 5c4 6 10 6 14 0s10-6 14 0' fill='none' stroke='%23e2b33c' stroke-width='1.4'/%3E%3C/svg%3E") repeat-x center/28px 10px;opacity:.6}
 h1,h2,h3,.sc{font-family:"Alegreya SC",serif;letter-spacing:.02em}
 .ic{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
 /* top bar */
 .top{display:flex;align-items:center;gap:8px;padding:10px 0 6px;position:sticky;top:0;z-index:30;background:linear-gradient(var(--bg2) 75%,transparent)}
+header.top,.head{padding-right:var(--cr)}.head{min-height:max(0px,calc(var(--sbox-h,0px) - 70px - env(safe-area-inset-top,0px)))}
 .top h1{font:400 19px "Uncial Antiqua",serif;margin:0;flex:1;min-width:0;line-height:1.1;color:var(--gold2)}.top h1 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 13px "Alegreya Sans";color:var(--dim);letter-spacing:0}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line);flex:none}
 .iconbtn svg{width:22px;height:22px}
@@ -145,7 +153,7 @@ h1,h2,h3,.sc{font-family:"Alegreya SC",serif;letter-spacing:.02em}
 .deck[disabled]{opacity:.45}
 /* turn bar */
 .turnbar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--deep) 30%);display:flex;justify-content:center}
-.turnbar .in{max-width:600px;width:100%;display:flex;gap:6px;align-items:center;background:var(--paper);color:var(--pink);border-radius:30px;padding:6px 6px 6px 16px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.turnbar .in{max-width:var(--tbw,600px);width:100%;display:flex;gap:6px;align-items:center;background:var(--paper);color:var(--pink);border-radius:30px;padding:6px 6px 6px 16px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .turnbar .msg{flex:1;font-weight:800;font-size:15px;line-height:1.2}
 .turnbar .msg small{display:block;font-weight:500;color:var(--pdim);font-size:13px}
 .pill{min-height:42px;padding:0 13px;border-radius:22px;background:#2a231a;color:var(--gold2);font-weight:800;font-size:14px;white-space:nowrap;flex:none}
@@ -153,11 +161,13 @@ h1,h2,h3,.sc{font-family:"Alegreya SC",serif;letter-spacing:.02em}
 .pill.go{background:linear-gradient(#3f8f4a,#2b6b35);color:#fff}
 .pill .ic{width:18px;height:18px;vertical-align:-4px}
 /* sheets */
-.scrim{position:fixed;inset:0;z-index:60;background:rgba(5,10,10,.6);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
-.scrim.center{align-items:center;padding:16px}
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(5,10,10,.6);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s;
+ --scr:max(0px,calc(var(--sbox-r,0px) - max(0px,(100vw - 600px) / 2)));--spt:min(var(--sbox-h,0px),calc(var(--scr) * 999));padding-top:var(--spt)}
+.scrim.center{align-items:center;padding:16px;
+ --scr:max(0px,calc(var(--sbox-r,0px) - max(16px,(100vw - 440px) / 2)));--spt:max(16px,min(var(--sbox-h,0px),calc(var(--scr) * 999)));padding-top:var(--spt)}
 @keyframes fade{from{opacity:0}}
-.sheet{width:100%;max-width:600px;max-height:88vh;overflow:auto;background:var(--paper);color:var(--pink);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
-.scrim.center .sheet{border-radius:20px;max-width:440px}
+.sheet{width:100%;max-width:600px;max-height:min(88vh,calc(100vh - var(--spt,0px)));overflow:auto;background:var(--paper);color:var(--pink);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.scrim.center .sheet{border-radius:20px;max-width:440px;max-height:min(88vh,calc(100vh - var(--spt,16px) - 16px))}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 .sheet h2{margin:0 0 4px;font-size:22px;line-height:1.1;padding-right:44px}
 .sheet h3{margin:16px 0 6px;font-size:15px;color:#6e4400}
@@ -241,9 +251,10 @@ input[type=range]{width:100%;accent-color:#6e4400;min-height:36px}
 @keyframes toastin{from{transform:translate(-50%,24px);opacity:.4}}
 .toast b{color:var(--gold2);font-family:"Alegreya SC",serif}
 .toast .tx{display:flex;gap:10px;align-items:flex-start}.toast .tx button{margin-left:auto;flex:none}
-.gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));display:grid;place-items:center;text-align:center;padding:20px;overflow:auto}
+.gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));display:grid;place-items:center;text-align:center;padding:20px;overflow:auto;
+ --gcr:calc(var(--sbox-r,0px) - max(20px,(100vw - 520px) / 2));padding-top:max(20px,min(var(--sbox-h,0px),calc(var(--gcr) * 999)))}
 .gate h2{font:400 30px "Uncial Antiqua",serif;color:var(--gold2);margin:10px 0}
-.recap{position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:72;width:min(560px,calc(100% - 20px));background:var(--paper);color:var(--pink);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 0 0 2px var(--gold);animation:recapIn .45s cubic-bezier(.2,1.2,.4,1);cursor:pointer;text-align:left;max-height:70vh;overflow:auto}
+.recap{position:fixed;left:50%;transform:translateX(-50%);--rr:calc(var(--sbox-r,0px) - max(10px,(100vw - 560px) / 2));top:max(70px,calc(min(var(--sbox-h,0px),calc(var(--rr) * 999)) + 6px));z-index:72;width:min(560px,calc(100% - 20px));background:var(--paper);color:var(--pink);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 0 0 2px var(--gold);animation:recapIn .45s cubic-bezier(.2,1.2,.4,1);cursor:pointer;text-align:left;max-height:70vh;overflow:auto}
 .recap.ingate{position:relative;left:auto;top:auto;transform:none;margin:0 auto 18px;cursor:default;width:min(520px,100%);animation:pop .45s ease-out}
 @keyframes recapIn{from{transform:translate(-50%,-30px) scale(.9);opacity:0}}
 .rtitle{font-size:13px;color:#6e4400;letter-spacing:.06em}
@@ -263,7 +274,7 @@ input[type=range]{width:100%;accent-color:#6e4400;min-height:36px}
 .moves h3{margin:0 0 4px;font-size:15px;color:var(--gold2)}.moves p{margin:0;padding:4px 0;border-top:1px solid rgba(255,255,255,.08);overflow-wrap:anywhere}
 body.table .field{--ch:66px;--off:29px;--zh:124px}body.table .field.bog{--zh:153px}
 @media (min-width:700px){
-body.table .wrap,body.table .turnbar .in{max-width:900px}
+body.table{--wrapw:900px}body.table .turnbar .in{max-width:900px}
 body.table .field{--zh:clamp(170px,19vh,250px);--ch:calc(var(--zh) * .6);--off:calc(var(--zh) * .2);grid-template-rows:var(--zh) 88px var(--zh);gap:0 8px}
 body.table .field.bog{--zh:clamp(200px,21vh,270px);--ch:calc(var(--zh) * .49);--off:calc(var(--zh) * .17)}
 body.table .field .card{border-radius:9px}body.table .field .card .cb{height:34px;padding:0 7px}body.table .field .card .cb b{font-size:25px}body.table .field .card .cb svg{width:20px;height:20px}
@@ -274,12 +285,55 @@ body.table .backs i{width:20px;height:30px;margin-left:-6px;border-radius:4px}bo
 body.table .coach h3{font-size:18px}body.table .coach p{font-size:16px}body.table .deck{min-height:64px;font-size:15px}body.table .deck .card{width:34px;height:50px}body.table .deck b{font-size:22px}
 body.table .moves{font-size:15px}body.table .turnbar .msg{font-size:18px}body.table .turnbar .msg small{font-size:14px}body.table .turnbar .pill{min-height:48px;padding:0 20px;font-size:16px}}
 @media (min-width:1000px) and (orientation:landscape){
-body.table .wrap,body.table .turnbar .in{max-width:1320px}
+body.table{--wrapw:1320px}body.table .turnbar .in{max-width:1320px}
 body.table .tgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 14px;align-items:start}
 body.table .field{--zh:clamp(150px,calc((100vh - 372px) / 2),330px)}body.table .field.bog{--zh:clamp(170px,calc((100vh - 372px) / 2),330px)}
 body.table .deck{flex-direction:column;gap:4px;text-align:center;padding:10px 4px}}
 @media (min-width:700px) and (orientation:portrait){body.table .moves p:nth-of-type(n+7){display:none}}
+/* the table held sideways on a short screen (an open iPhone Duo): the field sized from the height, so both bands stay above
+   the turn bar; a card's band no taller than the step between stacked cards. Under 600 tall (a sideways phone) it can't fit
+   anyway, so the bigger cards stay and the page scrolls as before */
+@media (min-width:700px) and (max-width:999.98px) and (min-height:600px) and (orientation:landscape){
+body.table .field,body.table .field.bog{--zh:clamp(110px,calc((100vh - 410px - env(safe-area-inset-bottom,0px)) / 2),250px);grid-template-rows:var(--zh) 72px var(--zh)}
+body.table .field .card .cb{height:min(34px,calc(var(--off) - 1px))}body.table .field .card .cs{top:min(34px,calc(var(--off) - 1px))}body.table .field .card .cb b{font-size:min(25px,calc(var(--off) * .78))}}
 @media (max-width:360px){.field{--off:21px;--ch:46px}.card .cb b{font-size:14px}.hand{grid-template-rows:76px}}
+/* big screens (an open iPhone Duo, iPads, computers). The field follows --zh, a zone's height, as on the table device:
+   a card is .6 of it with .2 between stacked ones (.49 and .17 in a bog), and its band no taller than that step.
+   Held upright from 760 wide: one wider column, sized from its width. Held sideways from 900 (render() lays it out as .pg):
+   the field and your hand on the left, sized from the width left over and the screen's height (top bar, turn bar, the
+   cairn row and the hand); the bands, coach, choice bar and decks beside them, below the clock corner of an open Duo. */
+@media (min-width:760px) and (orientation:portrait){
+ body:not(.table){--wrapw:820px;--tbw:800px}
+ body:not(.table) #app{--lw:calc(min(100vw,var(--wrapw)) - 16px);--zw:clamp(110px,calc((var(--lw) - 48px) / 9 * 2),220px);
+  --mid:clamp(58px,calc(var(--zw) * .42),84px);--hr:clamp(84px,calc((var(--lw) - 42px) / 7 * 1.3),150px)}}
+@media (min-width:1000px) and (orientation:portrait){body:not(.table){--wrapw:960px;--tbw:940px}}
+@media (min-width:900px) and (orientation:landscape){
+ body:not(.table){--wrapw:1240px;--tbw:920px}
+ body:not(.table) #app{--sw:320px;--lw:calc(min(100vw,var(--wrapw)) - 16px - var(--sw) - 18px);--hr:clamp(84px,calc((var(--lw) - 42px) / 7 * 1.3),140px);
+  --mid:clamp(58px,calc((var(--lw) - 48px) / 9 * .85),84px);
+  --zw:clamp(96px,min(calc((var(--lw) - 48px) / 9 * 2),calc((100vh - 76px - 96px - var(--mid) - 22px - var(--hr) - 44px) / 2)),220px)}
+ .pg{display:grid;grid-template-columns:minmax(0,1fr) var(--sw);gap:0 18px;align-items:start}
+ .pg-b{padding-top:min(max(0px,calc(var(--sbox-h,0px) - 70px)),calc(var(--cr) * 999))}.pg .head{min-height:0;padding-right:0}}
+@media (min-width:1300px) and (orientation:landscape){body:not(.table){--wrapw:1360px;--tbw:1000px}body:not(.table) #app{--sw:360px}}
+@media (min-width:760px) and (orientation:portrait),(min-width:900px) and (orientation:landscape){
+ body:not(.table) .field{--zh:var(--zw);--ch:calc(var(--zh) * .6);--off:calc(var(--zh) * .2);grid-template-rows:var(--zh) var(--mid) var(--zh);gap:0 6px}
+ body:not(.table) .field.bog{--zh:max(120px,var(--zw));--ch:calc(var(--zh) * .49);--off:calc(var(--zh) * .17)}
+ body:not(.table) .field{--cbh:clamp(22px,calc(var(--off) - 1px),34px)}body:not(.table) .field .card{border-radius:8px}
+ body:not(.table) .field .card .cb{height:var(--cbh);padding:0 5px}body:not(.table) .field .card .cb b{font-size:calc(var(--cbh) * .72)}
+ body:not(.table) .field .card .cb svg{width:calc(var(--cbh) * .55);height:calc(var(--cbh) * .55)}body:not(.table) .field .card.tac .cb svg{width:calc(var(--cbh) * .7);height:calc(var(--cbh) * .7)}
+ body:not(.table) .field .card .cs{top:var(--cbh)}body:not(.table) .field .card .cs svg{max-width:calc(var(--ch) * .5)}
+ body:not(.table) .cairn svg.st{width:calc(var(--mid) * .6);height:calc(var(--mid) * .53)}body:not(.table) .cairn .no{font-size:calc(var(--mid) * .21)}
+ body:not(.table) .cairn.cl-A svg.st,body:not(.table) .cairn.cl-B svg.st{width:calc(var(--mid) * .48);height:calc(var(--mid) * .43)}
+ body:not(.table) .cairn .env svg{width:calc(var(--mid) * .3);height:calc(var(--mid) * .3)}body:not(.table) .cairn .flagb{font-size:calc(var(--mid) * .18);line-height:1.3;padding:0 6px}
+ body:not(.table) .hand{--hb:clamp(26px,calc(var(--hr) * .26),38px);grid-template-rows:var(--hr);gap:7px}
+ body:not(.table) .hand .card .cb{height:var(--hb)}body:not(.table) .hand .card .cb b{font-size:calc(var(--hb) * .76)}body:not(.table) .hand .card .cb svg{width:calc(var(--hb) * .55);height:calc(var(--hb) * .55)}
+ body:not(.table) .hand .card .cs{top:var(--hb)}body:not(.table) .hand .card .cs svg{max-width:calc(var(--hr) * .42)}body:not(.table) .hand .card.tac .tn{font-size:clamp(10px,calc(var(--hr) * .1),14px)}}
+/* the home screen in two columns: the picture and your games left, the forms right */
+@media (min-width:760px) and (orientation:portrait){.home{max-width:640px;margin:0 auto}}
+@media (min-width:900px){
+ .home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 32px;align-items:start;max-width:1100px;margin:0 auto;
+  --hcr:max(0px,calc(var(--sbox-r,0px) - max(0px,(100vw - 1100px) / 2) - 8px))}
+ .home .hl{grid-column:1;grid-row:1}.home .hr{grid-column:2;grid-row:1/span 2;padding-right:var(--hcr);padding-top:18px}.home .hg{grid-column:1;grid-row:2}}
 </style>
 </head>
 <body>
@@ -1501,10 +1555,19 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const {CLANS, CLAN, T, TAC, FORM, FORMD, isWar, clanOf, valOf, cname} = E;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// a big screen held sideways: the field and your hand side by side with the rest (the CSS for .pg has the same test)
+const WIDE = matchMedia('(min-width:900px) and (orientation:landscape)');
 
 // ---------- prefs (this device only) ----------
 const LS = {get(k, d){ try { const v = localStorage.getItem('cairns.' + k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } },
-            set(k, v){ try { localStorage.setItem('cairns.' + k, JSON.stringify(v)); } catch (e){} }};
+            set(k, v){ try { localStorage.setItem('cairns.' + k, JSON.stringify(v)); } catch (e){} if (k === 'games') soonTell(); }};
+// Pocket Table lists every game in progress on its home page: ?applist=1 only tells it, then stops (no connection, no
+// sound, nothing written). On the website there's no app to tell.
+let tellTimer = 0; const ongoingSeen = {};
+if (/[?&]applist=1/.test(location.search)){
+  let gs = {}; try { gs = JSON.parse(localStorage.getItem('cairns.games') || '{}') || {}; } catch (_) {}
+  tellOngoing(gs); throw new Error('applist: the list is told, nothing else runs');
+}
 const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, flash:true, alerts:false, seen:{}}, LS.get('prefs', {}));
 if (!prefs.alertKey){ const a = new Uint8Array(9); crypto.getRandomValues(a); prefs.alertKey = [...a].map(x => (x % 36).toString(36)).join(''); }
 const savePrefs = () => LS.set('prefs', prefs);
@@ -1718,8 +1781,10 @@ function render(prev){
   const top = `<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
     <h1>Nine Cairns<small>${S.phase === 'over' ? 'Battle over' : 'Turn ' + S.turnNo} · ${modeLabel()}</small></h1>
     ${syncHTML()}<button class="iconbtn" data-act="rules" aria-label="Rules">${ic('book')}</button></header><div class="knot"></div>`;
-  app.innerHTML = G.table ? top + bannersHTML() + `<div class="tgrid"><div class="tmain">${bandHTML(os, false)}${fieldHTML(vs)}${bandHTML(vs, false)}</div><div class="tside">${coachHTML()}${decksHTML()}${movesHTML()}</div></div>`
-    : top + bannersHTML() + bandHTML(os, false) + coachHTML() + fieldHTML(vs) + bandHTML(vs, true) + selbarHTML() + handHTML(handSeat()) + decksHTML() + '<div class="knot" style="margin-top:14px"></div>';
+  const head = `<div class="head">${bannersHTML()}${G.table ? '' : bandHTML(os, false) + coachHTML()}</div>`;
+  app.innerHTML = G.table ? top + head + `<div class="tgrid"><div class="tmain">${bandHTML(os, false)}${fieldHTML(vs)}${bandHTML(vs, false)}</div><div class="tside">${coachHTML()}${decksHTML()}${movesHTML()}</div></div>`
+    : WIDE.matches ? top + `<div class="pg"><div class="pg-a">${fieldHTML(vs)}${handHTML(handSeat())}</div><div class="pg-b">${head}${bandHTML(vs, true)}${selbarHTML()}${decksHTML()}</div></div>`
+    : top + head + fieldHTML(vs) + bandHTML(vs, true) + selbarHTML() + handHTML(handSeat()) + decksHTML() + '<div class="knot" style="margin-top:14px"></div>';
   renderLayer();
   runFx(prev);
 }
@@ -1841,8 +1906,8 @@ function homeHTML(){
    <g transform="translate(340 160) rotate(4)"><rect x="0" y="0" width="34" height="46" rx="5" fill="#3b3348"/><rect width="34" height="15" rx="5" fill="#5b4a78"/></g></g><rect x="4" y="4" width="432" height="202" rx="20" fill="none" stroke="#e2b33c" stroke-width="2.5"/></svg>`;
   const list = Object.values(games).sort((a, b) => (b.updated || 0) - (a.updated || 0));
   const snd = SND.available();
-  return `<div class="home">${NEAR.on ? '<div class="approw"><button class="apphome" data-act="apphome">‹ All games</button></div>' : ''}<div class="knot"></div>${hero}<h1>Nine Cairns</h1><p class="tag2">Six clans, nine cairns, two chiefs. Build the stronger war-bands and hold the line.</p>
-   <div class="panel"><label for="myname" style="margin-top:0">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
+  return `<div class="home"><div class="hl">${NEAR.on ? '<div class="approw"><button class="apphome" data-act="apphome">‹ All games</button></div>' : ''}<div class="knot"></div>${hero}<h1>Nine Cairns</h1><p class="tag2">Six clans, nine cairns, two chiefs. Build the stronger war-bands and hold the line.</p></div>
+   <div class="hr"><div class="panel"><label for="myname" style="margin-top:0">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
     <div class="grid2"><button class="btn main" data-act="hostnet">Host online</button><button class="btn main" data-act="joinnet">Join online</button>
      ${snd ? '<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>' : ''}
      ${NEAR.on ? '<button class="btn alt" data-act="hostnear">Host nearby</button><button class="btn alt" data-act="joinnear">Join nearby</button>' : ''}</div>
@@ -1854,8 +1919,8 @@ function homeHTML(){
      <label>When hosting, I play as</label><div class="seg"><button data-act="hseat" data-s="A" class="${ui.hseat === 'A' ? 'on' : ''}">Player 1 (first)</button><button data-act="hseat" data-s="B" class="${ui.hseat === 'B' ? 'on' : ''}">Player 2</button></div>
      <label for="name2">Other player’s name (one phone)</label><input type="text" id="name2" maxlength="8" value="${esc(LS.get('name2', 'Player 2'))}" autocomplete="off">
     </details>
-    <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:#6e4400;min-height:40px">How to play</button> · <button data-act="rules" style="text-decoration:underline;color:#6e4400;min-height:40px">Rules</button></p></div>
-   ${list.length ? `<div class="panel" style="margin-top:14px"><h3 class="sc" style="margin-top:0">Your games</h3>${list.map(g => `<div class="grow"><div class="gi"><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span>${esc(g.sum || '')}</span><span class="sub">${g.role === 'local' ? 'One phone' : g.table ? 'Table · ' + NEAR.word(g.gid) : (g.net.internet ? NEAR.word(g.gid) : '') + (g.net.internet && g.net.sound ? ' + ' : '') + (g.net.sound ? 'Sound' : '') + (!g.net.internet && !g.net.sound ? 'Not linked' : '')} · code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">✕</button></div>`).join('')}</div>` : ''}
+    <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:#6e4400;min-height:40px">How to play</button> · <button data-act="rules" style="text-decoration:underline;color:#6e4400;min-height:40px">Rules</button></p></div></div>
+   <div class="hg">${list.length ? `<div class="panel" style="margin-top:14px"><h3 class="sc" style="margin-top:0">Your games</h3>${list.map(g => `<div class="grow"><div class="gi"><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span>${esc(g.sum || '')}</span><span class="sub">${g.role === 'local' ? 'One phone' : g.table ? 'Table · ' + NEAR.word(g.gid) : (g.net.internet ? NEAR.word(g.gid) : '') + (g.net.internet && g.net.sound ? ' + ' : '') + (g.net.sound ? 'Sound' : '') + (!g.net.internet && !g.net.sound ? 'Not linked' : '')} · code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">✕</button></div>`).join('')}</div>` : ''}</div>
   </div>`;
 }
 
@@ -2244,6 +2309,33 @@ function summarize(g, s){
     : !g.mySeat && !g.table && g.role === 'join' ? 'Waiting for the host’s invite'
     : `Turn ${s.turnNo} · ${n[a]} to play · cairns ${h('A')}–${h('B')}`;
 }
+// The app's list of games in progress: one entry per unfinished game, the latest first. Also read by ?applist=1 before
+// the rest of the page has started, so it only uses the engine and the saved games. Replays are kept per game and length.
+function ongoingList(gs){
+  return Object.values(gs || {}).filter(g => g && g.gid && g.names && Array.isArray(g.moves)).map(g => {
+    const k = g.moves.length + ':' + (g.moves[g.moves.length - 1] || ''); let s = ongoingSeen[g.gid] && ongoingSeen[g.gid].k === k ? ongoingSeen[g.gid].s : null;
+    if (!s){ try { s = P.replay(g); ongoingSeen[g.gid] = {k, s}; } catch (e){ s = null; } }
+    if (s ? s.phase === 'over' : /^Finished/.test(g.sum || '')) return null;
+    const mode = g.role === 'local' ? 'One device' : g.table ? 'Table' : NEAR.has(g.gid) ? 'Nearby' : 'Online';
+    const wait = !g.mySeat && !g.table && g.role === 'join', h = w => s.flags.filter(F => F.claimed === w).length;
+    const e = {id: g.gid, title: `${g.names.A} vs ${g.names.B}`, detail: wait ? 'Waiting for the host’s invite' : s ? `Turn ${s.turnNo} · cairns ${h('A')}–${h('B')}` : String(g.sum || ''), mode, at: g.updated || g.created || 0};
+    if ((mode === 'Online' || mode === 'Nearby') && g.mySeat && s && !wait) e.turn = (g.oneSeat || E.actor(s)) === g.mySeat;
+    return e;
+  }).filter(Boolean).sort((a, b) => b.at - a.at).slice(0, 20);
+}
+function tellOngoing(gs){ try { const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if (a) a.postMessage({op: 'ongoing', list: ongoingList(gs)}); } catch (_) {} }
+function soonTell(){ clearTimeout(tellTimer); tellTimer = setTimeout(() => tellOngoing(games), 250); }
+// The app opens one of them: as its Open button in Your games does, from whatever is showing.
+window.__openSaved = id => {
+  if (!games[id]) return false;
+  ui.sheet = null; ui.pending = null; ui.invite = null; ui.toastQ = []; ui.recap = null; ui.joinBox = false; ui.asTable = false;
+  if (ui.joining){ ui.joining = null; if (SND.started) SND.stop(); }
+  if (ui.nearBox){ ui.nearBox = false; NEAR.browse(null); }
+  if (G && G.gid === id && !ui.home){ clearSel(); if (S.phase === 'over') ui.overSeen = S.v; render(); return true; }   // the pass-the-device screen stays
+  if (ui.home) saveName();
+  else if (G) goHome();
+  openGame(id); return true;
+};
 function saveStore(){ if (G && S){ G.updated = Date.now(); summarize(G, S); } LS.set('games', games); LS.set('cur', G && !ui.home ? G.gid : null); }
 function decorate(N){ N.names = Object.assign({}, G.names); return N; }
 function makeGame(o){ const gid = o.gid || P.newGid();
@@ -2697,6 +2789,7 @@ function rematch(){
   ui.overSeen = null; openGame(g.gid);
   if (net){ if (g.net.internet) NET.publish(g.gid, [n]); if (g.net.sound && SND.started) chirp([n]); if (old.net.internet) SYNC.rematch(old.gid, g.gid, line => crossedRematch(old, g, line)); }
 }
+{ const turned = () => { if (S && !ui.home && !G.table) render(); }; if (WIDE.addEventListener) WIDE.addEventListener('change', turned); else if (WIDE.addListener) WIDE.addListener(turned); }
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && ui.sheet && ui.sheet.k !== 'seat') closeSheet();
   if (ev.key === 'Enter' && ev.target.id === 'jcode'){ ev.preventDefault(); const b = document.querySelector('[data-act=joingo]'); if (b) b.click(); } });
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -2714,7 +2807,11 @@ function fromLink(){
   } catch (e){ return null; }
 }
 { const linked = fromLink(); if (linked){ openGame(linked); toastNow('Catching up', 'Fetching every move of game ' + linked + ' over the internet. You can play from here; your other copy catches up next time it opens.'); prefs.seen.primer = 1; savePrefs(); } else {
-  const cur = LS.get('cur', null); if (cur && games[cur]) openGame(cur); else render(); if (!prefs.seen.primer && !cur && !NEAR.on){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } } }   // in the app the tutorial opens with the first game, so it doesn't cover ‹ All games
+  // ?open=<code>: the app's list of games in progress opens that one, instead of what was open last
+  const q = new URLSearchParams(location.search), o = q.get('open');
+  if (q.has('open')){ q.delete('open'); try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e){} }
+  const cur = o && games[o] ? o : LS.get('cur', null); if (cur && games[cur]) openGame(cur); else render(); if (!prefs.seen.primer && !cur && !NEAR.on){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } } }   // in the app the tutorial opens with the first game, so it doesn't cover ‹ All games
+tellOngoing(games);
 }
 /*@@UI-END@@*/
 </script>
