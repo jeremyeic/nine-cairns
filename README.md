@@ -39,4 +39,4 @@ Everything lives in one file, `src/cairns.src.html`, split into marked sections
 (`/*@@ENGINE-BEGIN@@*/` ... `/*@@UI-END@@*/`). `python3 build.py` writes the site files (index.html, sw.js,
 manifest, icons, README) next to it. Headless tests live in `test/` (Python + Playwright).
 
-Build: 20261229-0436-cc02701b
+Build: 20261229-0929-0b52e329

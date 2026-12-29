@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cairns">
-<meta name="build" content="20261229-0436-cc02701b">
+<meta name="build" content="20261229-0929-0b52e329">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1562,11 +1562,14 @@ const WIDE = matchMedia('(min-width:900px) and (orientation:landscape)');
 const LS = {get(k, d){ try { const v = localStorage.getItem('cairns.' + k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } },
             set(k, v){ try { localStorage.setItem('cairns.' + k, JSON.stringify(v)); } catch (e){} if (k === 'games') soonTell(); }};
 // Pocket Table lists every game in progress on its home page: ?applist=1 only tells it, then stops (no connection, no
-// sound, nothing written). On the website there's no app to tell.
+// sound, nothing written). ?appdelete=<code> first deletes that saved game, as the ✕ in Your games does
+// (forgetSaved), and writes nothing else. On the website there's no app to tell, and ?appdelete is ignored.
 let tellTimer = 0; const ongoingSeen = {};
-if (/[?&]applist=1/.test(location.search)){
+const appDel = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app ? new URLSearchParams(location.search).get('appdelete') : null;
+if (/[?&]applist=1/.test(location.search) || appDel){
   let gs = {}; try { gs = JSON.parse(localStorage.getItem('cairns.games') || '{}') || {}; } catch (_) {}
-  tellOngoing(gs); throw new Error('applist: the list is told, nothing else runs');
+  if (appDel) forgetSaved(gs, appDel, () => { try { localStorage.setItem('cairns.games', JSON.stringify(gs)); } catch (_) {} });
+  tellOngoing(gs); throw new Error((appDel ? 'appdelete' : 'applist') + ': the list is told, nothing else runs');
 }
 const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, flash:true, alerts:false, seen:{}}, LS.get('prefs', {}));
 if (!prefs.alertKey){ const a = new Uint8Array(9); crypto.getRandomValues(a); prefs.alertKey = [...a].map(x => (x % 36).toString(36)).join(''); }
@@ -2323,7 +2326,7 @@ function ongoingList(gs){
     return e;
   }).filter(Boolean).sort((a, b) => b.at - a.at).slice(0, 20);
 }
-function tellOngoing(gs){ try { const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if (a) a.postMessage({op: 'ongoing', list: ongoingList(gs)}); } catch (_) {} }
+function tellOngoing(gs){ try { const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if (a) a.postMessage({op: 'ongoing', list: ongoingList(gs), canDelete: true}); } catch (_) {} }
 function soonTell(){ clearTimeout(tellTimer); tellTimer = setTimeout(() => tellOngoing(games), 250); }
 // The app opens one of them: as its Open button in Your games does, from whatever is showing.
 window.__openSaved = id => {
@@ -2335,6 +2338,28 @@ window.__openSaved = id => {
   if (ui.home) saveName();
   else if (G) goHome();
   openGame(id); return true;
+};
+// Deleting a saved game. The ✕ in Your games (after its question), the app's Delete (window.__deleteSaved) and
+// ?appdelete=<code> all come here: the game leaves this device's saved games (save writes them) and its nearby marks
+// go with it (SYNC's tick forgets them within a second anyway; ?appdelete stops before that runs). Nothing is sent to
+// the other players, and turn alerts stay as they are: their topic is this device's own, for all its games.
+// Only uses what it's given and NEAR, so ?appdelete can call it before the rest of the page has started.
+function forgetSaved(gs, id, save){
+  if (!Object.prototype.hasOwnProperty.call(gs, id)) return false;
+  delete gs[id]; save();
+  if (NEAR.on) NEAR.keep(x => x !== id);
+  return true;
+}
+function deleteGame(id){ if (G && G.gid === id) goHome(); forgetSaved(games, id, () => LS.set('games', games)); render(); }
+// The app deletes one (its home page has asked, naming the game), from whatever is showing: the open game goes
+// home first, as a player would. Then the new list goes to the app at once.
+window.__deleteSaved = id => {
+  if (!Object.prototype.hasOwnProperty.call(games, id)) return false;
+  if (ui.sheet && ui.sheet.del === id){ ui.sheet = null; ui.pending = null; }     // its own "Delete this game?" is answered
+  if (G && G.gid === id) ui.pending = null;
+  delete LOOK[id];                 // a join still reading the game stops, as its Cancel does
+  deleteGame(id);
+  clearTimeout(tellTimer); tellOngoing(games); return true;
 };
 function saveStore(){ if (G && S){ G.updated = Date.now(); summarize(G, S); } LS.set('games', games); LS.set('cur', G && !ui.home ? G.gid : null); }
 function decorate(N){ N.names = Object.assign({}, G.names); return N; }
@@ -2713,8 +2738,8 @@ document.addEventListener('click', ev => {
     case 'local': { saveName(); const g = makeGame({role:'local'}); g.names = {A:myName || 'Player 1', B:LS.get('name2', 'Player 2')}; games[g.gid] = g; openGame(g.gid);
       if (prefs.coach && !prefs.seen.primer){ prefs.seen.primer = 1; savePrefs(); openSheet({k:'primer', n:0}); } break; }
     case 'gopen': saveName(); openGame(d.g); break;
-    case 'gdel': ui.pending = () => { delete games[d.g]; if (G && G.gid === d.g) goHome(); else { LS.set('games', games); render(); } };
-      openSheet({k:'confirm', title:'Delete this game?', text:`${esc(games[d.g].names.A)} vs ${esc(games[d.g].names.B)} (code ${d.g}) will be removed from this phone.`, ok:'Delete'}); break;
+    case 'gdel': ui.pending = () => deleteGame(d.g);
+      openSheet({k:'confirm', title:'Delete this game?', text:`${esc(games[d.g].names.A)} vs ${esc(games[d.g].names.B)} (code ${d.g}) will be removed from this phone.`, ok:'Delete', del:d.g}); break;
     // ----- linking
     case 'tnet': if (!isNet() || NEAR.has(G.gid)) break; G.net.internet = !G.net.internet;
       if (G.net.internet){ NET.connect(G.gid); NET.publish(G.gid, fullSync()); } else NET.disconnect();
