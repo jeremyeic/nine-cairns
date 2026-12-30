@@ -1,5 +1,5 @@
 """Nine Cairns headless test suite. Build first (python3 build.py), then:  python test/run_all.py  [section ...]
-Sections: engine local online upgrade homealerts link relay seat table races onephone appdelete appname sound   (default: all)
+Sections: engine local online upgrade homealerts link relay seat table races onephone appdelete appname report sound   (default: all)
 LIVE=https://jeremyeic.github.io/nine-cairns/ runs them against the published site and the real game relay.
 Uses test/mock_relay.py for the game relay and ntfy alerts (see harness.py) and a vendored copy of ggwave for the sound tests.
 Every console error or page error in any phone counts as a failure."""
@@ -846,7 +846,183 @@ def t_appname(pw, browser, srv, errors):
     ok(json.loads(W.evaluate("() => localStorage.getItem('cairns.name')")) == 'Ana' and W.evaluate('() => window.__NC.G.names.A') == 'Ana', 'name: the website saves the typed name as before')
     cW.close()
 
-SECTIONS = [('engine', t_engine), ('local', t_local), ('online', t_online), ('upgrade', t_upgrade), ('homealerts', t_homealerts), ('link', t_link), ('relay', t_relay), ('seat', t_seat), ('table', t_table), ('races', t_races), ('onephone', t_onephone), ('appdelete', t_appdelete), ('appname', t_appname), ('sound', t_sound)]
+# ---- Report a problem (games-ios docs/LAYOUT.md section 7): the shared REPORT sheet ----
+RSHOTS = os.environ.get('RSHOTS') or SHOTS       # pictures of the sheet from home and from the menu, 393x852 at 2x
+EXPECTED = ('net::', 'status of 4', 'boom in a test', 'ggwave')      # the relay refusing on purpose, no internet, the test's own error
+def t_report(pw, browser, srv, errors):
+    """From home and the menu (one device, a table device), the relay's answers, kept while offline, secrets and alert keys left out,
+    keys kept in the sheet, the app's way, and the tutorial that opens with the first game waits for the sheet."""
+    if LIVE: print('report: not run with LIVE (it would send test reports to the real relay)', flush=True); return
+    RELAY.reports.clear(); RELAY.report_status = 0
+    def device(tag, app=False, w=393, h=852, fresh=False):
+        ctx = browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        setup_context(ctx, srv.url)
+        if app: ctx.add_init_script(APP_STUB)
+        if not fresh: ctx.add_init_script("""(() => { try { const p = JSON.parse(localStorage.getItem('cairns.prefs') || '{}'); p.seen = Object.assign(p.seen || {}, {primer:1}); localStorage.setItem('cairns.prefs', JSON.stringify(p)); } catch (e){} })();""")
+        page = ctx.new_page(); page.errs = []
+        page.on('pageerror', lambda e, p=page: p.errs.append('%s pageerror: %s' % (tag, e)) if not any(x in str(e) for x in EXPECTED) else None)
+        page.on('console', lambda m, p=page: p.errs.append('%s console: %s' % (tag, m.text)) if m.type == 'error' and not any(x in m.text for x in EXPECTED) else None)
+        page.goto(srv.url); page.wait_for_function('() => window.__NC')
+        return ctx, page
+    def js(page, body): return page.evaluate('() => { const {G, S, ui, P, E} = window.__NC; ' + body + ' }')
+    def until(page, cond, secs=6):
+        t = time.time()
+        while time.time() - t < secs:
+            if page.evaluate('() => { try { return !!(' + cond + '); } catch (e){ return false; } }'): return True
+            page.wait_for_timeout(100)
+        return False
+    def got(page, n, t=8):
+        t0 = time.time()
+        while time.time() - t0 < t and len(RELAY.reports) < n: page.wait_for_timeout(100)
+        return len(RELAY.reports) >= n
+    def say(page): return page.evaluate('() => { const h = document.querySelector("#report-sheet"); return h && h.shadowRoot ? h.shadowRoot.querySelector(".say").textContent : null; }')
+    def says(page, word, t=8): return until(page, '/%s/.test(document.querySelector("#report-sheet").shadowRoot.querySelector(".say").textContent)' % word, t)
+    def gone(page, t=5000):
+        try: page.wait_for_function('() => !document.querySelector("#report-sheet")', timeout=t); return True
+        except Exception: return False
+    def queue(page): return json.loads(page.evaluate("() => localStorage.getItem('report.queue.v1')") or '[]')
+    def sheet(page): return page.locator('#report-sheet')
+    def from_menu(page):
+        clear(page); page.click('header [data-act=menu]'); page.click('.scrim [data-act=report]'); page.wait_for_selector('#report-sheet textarea', timeout=3000)
+    def send(page, text): page.locator('#report-sheet textarea').fill(text); page.locator('#report-sheet .go').click()
+    def shoot(page, name):
+        os.makedirs(RSHOTS, exist_ok=True)
+        until(page, '(() => { const h = document.querySelector("#report-sheet"); return h && h.shadowRoot.activeElement && h.shadowRoot.activeElement.tagName === "TEXTAREA"; })()', 3)
+        page.wait_for_timeout(150); page.screenshot(path=os.path.join(RSHOTS, name))
+    def move(page):
+        page.evaluate("() => { const X = window.__NC, L = X.E.legal(X.S).filter(a => a.type !== 'undo'); X.act(L.find(a => a.type === 'play' && a.c < 60) || L.find(a => a.type === 'draw') || L[0]); }")
+        page.wait_for_timeout(150); clear(page)
+
+    # ----- the website, from home
+    cW, W = device('rweb')
+    W.fill('#myname', 'Ana')
+    build = W.evaluate('() => document.querySelector("meta[name=build]").content')
+    W.click('.home [data-act=report]')
+    ok(sheet(W).count() == 1 and W.locator('#report-sheet h2').inner_text() == 'Report a problem', 'report: the home screen opens the sheet')
+    ok(W.locator('#report-sheet .go').is_disabled(), 'report: Send waits for words')
+    W.locator('#report-sheet input[type=file]').set_input_files(os.path.join(ROOT, 'icon-512.png'))
+    W.wait_for_function('() => { const i = document.querySelector("#report-sheet").shadowRoot.querySelector(".pic img"); return i && !i.hidden; }')
+    W.locator('#report-sheet textarea').fill('The home screen looks odd'); W.locator('#report-sheet textarea').focus()
+    shoot(W, 'ninecairns-home.png')
+    W.locator('#report-sheet .go').click(); g1 = got(W, 1)
+    r = RELAY.reports[0] if g1 else {}
+    ok(g1 and r.get('game') == 'ninecairns' and r.get('where') == 'web' and r.get('text') == 'The home screen looks odd' and r.get('name') == 'Ana', 'report: from home it reaches the relay %s' % {k: r.get(k) for k in ('game', 'where', 'text', 'name')})
+    ok(r.get('build') == build and (r.get('device') or {}).get('w') == W.evaluate('innerWidth') and (r.get('shot') or '').startswith('data:image/jpeg') and len(r['shot']) < 600000, 'report: with the build, the screen and the picture %s' % [r.get('build'), build, len(r.get('shot') or '')])
+    st0 = r.get('state') or {}
+    ok(st0.get('screen') == 'home' and st0.get('game') is None and 'coach' in (st0.get('prefs') or {}) and 'alertKey' not in (st0.get('prefs') or {}), 'report: at home the state says so %s' % st0)
+    ok(says(W, 'Sent', 3) and gone(W), 'report: the sheet says "Sent" and closes')
+
+    # ----- a one-device game: from the menu
+    W.click('[data-act=local]'); clear(W); move(W); move(W)
+    from_menu(W)
+    ok(sheet(W).count() == 1 and not js(W, 'return ui.sheet'), 'report: the menu closes, the sheet opens')
+    shoot(W, 'ninecairns-menu.png')
+    W.keyboard.press('Escape'); ok(sheet(W).count() == 0, 'report: Escape closes it')
+    from_menu(W); W.click('#report-sheet .no'); ok(sheet(W).count() == 0 and not js(W, 'return ui.sheet'), 'report: Cancel closes it')
+    # seat and alert secrets never go with a report, at any depth (the shared block drops them)
+    js(W, "G.alertIds = {A:'s3cr3t-a'}; G.nonce = 'n0nce-1'; G.net.nonces = ['n0nce-2']; G.exp.pushToken = 'tok-1';")
+    from_menu(W); send(W, 'A move went wrong'); g2 = got(W, 2); r = RELAY.reports[1] if g2 else {}
+    st = r.get('state') or {}; g = st.get('game') or {}; dump = json.dumps(st)
+    ok(g2 and st.get('screen') == 'game' and g.get('gid') == js(W, 'return G.gid') and g.get('role') == 'local' and len(g.get('moves', [])) == js(W, 'return G.moves.length') >= 2
+       and (st.get('now') or {}).get('hash') == js(W, 'return P.stateHash(S)'), 'report: from a game, its saved record goes with it %s' % [st.get('screen'), g.get('gid'), len(g.get('moves', []))])
+    ok(g2 and all(k not in dump for k in ('alertIds', 'nonce', 'pushToken', 's3cr3t', 'n0nce', 'tok-1')) and (g.get('net') or {}).get('internet') is False, 'report: no seat or alert secrets in the state, at any depth %s' % [k for k in ('alertIds', 'nonce', 'pushToken') if k in dump])
+    js(W, "delete G.alertIds; delete G.nonce; delete G.net.nonces; delete G.exp.pushToken;")
+    gone(W)
+    from_menu(W); W.locator('#report-sheet input.st').uncheck(); send(W, 'No game please'); g3 = got(W, 3)
+    ok(g3 and RELAY.reports[2].get('state') is None and RELAY.reports[2].get('text') == 'No game please', 'report: unticked, no game goes')
+    gone(W)
+    ok(not W.errs, 'report: no page errors so far %s' % W.errs[:3])
+    W.evaluate('() => setTimeout(() => { throw new Error("boom in a test"); })'); W.wait_for_timeout(300)
+    from_menu(W); send(W, 'After an error'); g4 = got(W, 4)
+    ok(g4 and any('boom in a test' in e for e in RELAY.reports[3].get('errors', [])), 'report: recent errors go with it')
+    gone(W)
+    # keys typed into the sheet stay in it
+    SIG = 'return [G.moves.length, S.v, P.stateHash(S), JSON.stringify(ui.sel), JSON.stringify(ui.gsel), ui.sheet, ui.home]'
+    before = js(W, SIG)
+    from_menu(W); W.locator('#report-sheet textarea').click()
+    for k in ['t', 'a', 'k', 'e', 'Space', 'Enter', '1', 'Backspace', 'ArrowLeft', 'u']: W.keyboard.press(k)
+    typed = W.locator('#report-sheet textarea').input_value()
+    ok(typed == 'take u\n', 'report: typing in the sheet stays in the sheet %r' % typed)
+    W.keyboard.press('Escape')
+    ok(js(W, SIG) == before, 'report: and the game is as it was %s' % [before, js(W, SIG)])
+    # an older relay (no /report yet): kept, never "Sent"; one that says it isn't a report: refused and dropped
+    RELAY.report_status = 404
+    from_menu(W); send(W, 'An old relay')
+    ok(says(W, 'Kept on this device') and len(queue(W)) == 1 and len(RELAY.reports) == 4, 'report: a relay without /report: kept, not "Sent" (%s)' % say(W))
+    gone(W)
+    RELAY.report_status = 400
+    from_menu(W); send(W, 'Not a report')
+    ok(says(W, 'refused') and queue(W) == [], 'report: refused as not a report: dropped, and it says so (%s)' % say(W))
+    RELAY.report_status = 0
+    gone(W)
+    # no internet: kept on the device, sent by itself on the next load once it is back
+    RELAY.go_down()
+    from_menu(W); send(W, 'Sent while offline')
+    ok(says(W, 'Kept on this device') and len(RELAY.reports) == 4 and len(queue(W)) == 1, 'report: offline, it is kept (%s)' % say(W))
+    gone(W)
+    RELAY.come_up(); W.reload(); W.wait_for_function('() => window.__NC && window.__NC.S'); g5 = got(W, 5, 12)
+    ok(g5 and RELAY.reports[4].get('text') == 'Sent while offline' and queue(W) == [], 'report: back online, it goes by itself %s' % [x.get('text') for x in RELAY.reports])
+    ok(not W.errs, 'report: website, no unexpected page errors %s' % W.errs[:3])
+    cW.close()
+
+    # ----- a table device has it in its menu
+    cH, H = device('rhost'); H.fill('#myname', 'Ben')
+    H.click('#homealerts'); H.click('.scrim [data-act=talerts]'); clear(H); H.keyboard.press('Escape')      # turn alerts on, as a player would
+    key = json.loads(H.evaluate("() => localStorage.getItem('cairns.prefs')"))['alertKey']
+    H.click('[data-act=hostnet]'); clear(H); code = H.evaluate('() => window.__NC.G.gid')
+    cT, T = device('rtable', w=1180, h=820); table_join(T, code); clear(T)
+    T.click('header [data-act=menu]'); ok(T.locator('.scrim [data-act=report]').count() == 1, "report: the table device's menu has the button")
+    T.click('.scrim [data-act=report]'); T.wait_for_selector('#report-sheet textarea', timeout=3000)
+    ok(not js(T, 'return ui.sheet'), 'report: table, the menu closes, the sheet opens')
+    send(T, 'From the table'); g6 = got(T, 6); r = RELAY.reports[5] if g6 else {}
+    st = r.get('state') or {}
+    ok(g6 and st.get('screen') == 'table' and (st.get('game') or {}).get('table') is True and (st.get('game') or {}).get('gid') == code, 'report: table, its record goes with it %s' % [st.get('screen')])
+    # the host, alerts on: its own key went with the invite, and another player's arrives; neither goes with a report
+    ok(js(H, 'return G.sentA') == key and len(key) == 9, 'report: host, alerts on, its key was announced (%s)' % js(H, 'return G.sentA'))
+    js(H, "G.alert.B = 'zzk3yb0th'")
+    from_menu(H); send(H, 'Alerts went wrong'); g7 = got(H, 7); r = RELAY.reports[6] if g7 else {}
+    st = r.get('state') or {}; dump = json.dumps(st); gm = st.get('game') or {}
+    ok(g7 and key not in dump and 'zzk3yb0th' not in dump and gm.get('alert') == {'B': 'set'} and gm.get('sentA') == 'set' and (st.get('prefs') or {}).get('alerts') is True,
+       'report: host, no alert key goes, only that there is one %s' % [gm.get('alert'), gm.get('sentA'), key in dump])
+    ok(not H.errs and not T.errs, 'report: host and table, no unexpected page errors %s' % (H.errs[:2] + T.errs[:2]))
+    cH.close(); cT.close()
+
+    # ----- in the app: the app takes the picture and sends it (op snap, then op report)
+    cA, A = device('rapp', app=True)
+    A.click('.home [data-act=report]')
+    ok(until(A, 'window.__sent.some(m => m[1].op === "snap")', 3), 'report: app, the app is asked for a picture of the screen')
+    A.evaluate('() => window.__reportSnapped("data:image/jpeg;base64,/9j/4AAQ")')
+    A.wait_for_selector('#report-sheet input.sh', timeout=3000)
+    ok(A.locator('#report-sheet input[type=file]').count() == 0, 'report: app, no file box, a picture box instead')
+    A.locator('#report-sheet textarea').fill('From the app'); A.locator('#report-sheet .go').click()
+    ok(until(A, 'window.__sent.some(m => m[1].op === "report")', 3), 'report: app, the report is handed to the app')
+    m = ([x[1] for x in A.evaluate('() => window.__sent') if x[1].get('op') == 'report'] or [{}])[0]; rep = m.get('report') or {}
+    ok(rep.get('game') == 'ninecairns' and rep.get('text') == 'From the app' and m.get('shot') is True and rep.get('where') == 'app', 'report: app, the game, the words and the picture asked for')
+    A.wait_for_timeout(300); ok(len(RELAY.reports) == 7, 'report: app, nothing went to the relay from the page (%d)' % len(RELAY.reports))
+    A.evaluate('() => window.__reportDone({sent: true})')
+    ok(says(A, 'Sent', 3), 'report: app, the app says sent, and so does the sheet')
+    ok(not A.errs, 'report: app, no unexpected page errors %s' % A.errs[:3])
+    cA.close()
+
+    # ----- in the app the tutorial opens with the first game: with the report sheet up it waits, then opens on its first page
+    cF, F = device('rtut', app=True, fresh=True)
+    F.click('[data-act=hostnet]')
+    ok(until(F, "window.__NC.ui.sheet && window.__NC.ui.sheet.k === 'primer'", 3), 'report: app, hosting a first game opens the tutorial')
+    F.evaluate("() => { const p = JSON.parse(localStorage.getItem('cairns.prefs')); p.seen = {}; p.coach = true; localStorage.setItem('cairns.prefs', JSON.stringify(p)); }")
+    F.reload()
+    # the game opens again and the tutorial is due 0.7 s later: the menu is opened at once, then Report a problem
+    F.wait_for_function("() => { const N = window.__NC; if (!N || !N.S) return false; const b = document.querySelector('header [data-act=menu]'); if (b) b.click(); return !!b; }")
+    F.click('.scrim [data-act=report]')
+    ok(until(F, 'window.__sent.some(m => m[1].op === "snap")', 3), 'report: app tutorial, the report sheet is opening')
+    F.evaluate('() => window.__reportSnapped(null)'); F.wait_for_selector('#report-sheet textarea', timeout=3000)
+    F.wait_for_timeout(1800)
+    ok(sheet(F).count() == 1 and js(F, 'return ui.sheet') is None and not F.evaluate("() => JSON.parse(localStorage.getItem('cairns.prefs')).seen.primer"), 'report: app tutorial, it does not open behind the report sheet (%s)' % js(F, 'return ui.sheet'))
+    F.click('#report-sheet .no')
+    ok(until(F, "window.__NC.ui.sheet && window.__NC.ui.sheet.k === 'primer' && !window.__NC.ui.sheet.n", 4) and sheet(F).count() == 0, 'report: app tutorial, once the sheet is closed, the tutorial opens on its first page (%s)' % js(F, 'return ui.sheet'))
+    ok(not F.errs, 'report: app tutorial, no unexpected page errors %s' % F.errs[:3])
+    cF.close()
+
+SECTIONS = [('engine', t_engine), ('local', t_local), ('online', t_online), ('upgrade', t_upgrade), ('homealerts', t_homealerts), ('link', t_link), ('relay', t_relay), ('seat', t_seat), ('table', t_table), ('races', t_races), ('onephone', t_onephone), ('appdelete', t_appdelete), ('appname', t_appname), ('report', t_report), ('sound', t_sound)]
 if __name__ == '__main__':
     want = sys.argv[1:] or [n for n, _ in SECTIONS]
     srv = start_server(); errors = []
